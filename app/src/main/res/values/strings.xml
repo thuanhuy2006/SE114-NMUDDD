@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Recipe &amp; Meal Planner</string>
+    <string name="nav_explore">Khám phá</string>
+    <string name="nav_favorites">Yêu thích</string>
+    <string name="nav_shopping">Đi chợ</string>
+    <string name="state_loading">Đang tải dữ liệu...</string>
+    <string name="state_retry">Thử lại</string>
+    <string name="action_back">Quay lại</string>
+</resources>
