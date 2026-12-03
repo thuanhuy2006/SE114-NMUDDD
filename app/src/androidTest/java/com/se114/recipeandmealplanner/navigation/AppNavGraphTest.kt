@@ -1,0 +1,103 @@
+package com.se114.recipeandmealplanner.navigation
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.ComposeNavigator
+import androidx.navigation.testing.TestNavHostController
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.se114.recipeandmealplanner.core.data.RecipeRepository
+import com.se114.recipeandmealplanner.core.data.ShoppingRepository
+import com.se114.recipeandmealplanner.core.data.fake.FakeRecipeRepository
+import com.se114.recipeandmealplanner.core.data.fake.FakeShoppingRepository
+import com.se114.recipeandmealplanner.core.ui.theme.RecipePlannerTheme
+import com.se114.recipeandmealplanner.di.AppContainer
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class AppNavGraphTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private lateinit var navController: TestNavHostController
+    private lateinit var fakeContainer: AppContainer
+
+    @Before
+    fun setup() {
+        navController = TestNavHostController(ApplicationProvider.getApplicationContext()).apply {
+            navigatorProvider.addNavigator(ComposeNavigator())
+        }
+        fakeContainer = object : AppContainer {
+            override val recipeRepository: RecipeRepository = FakeRecipeRepository()
+            override val shoppingRepository: ShoppingRepository = FakeShoppingRepository()
+        }
+
+        composeRule.setContent {
+            RecipePlannerTheme {
+                AppNavGraph(
+                    appContainer = fakeContainer,
+                    navController = navController
+                )
+            }
+        }
+    }
+
+    @Test
+    fun appStartsAtExplore_andDisplaysBottomNavigationTabs() {
+        composeRule.onNodeWithTag("bottom_nav_bar").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_tab_explore").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_tab_favorites").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_tab_shopping").assertIsDisplayed()
+        assertTrue(navController.currentDestination?.hasRoute<ExploreRoute>() == true)
+    }
+
+    @Test
+    fun clickingBottomNavTabs_switchesBetweenThreeMainScreens() {
+        composeRule.onNodeWithTag("nav_tab_favorites").performClick()
+        assertTrue(navController.currentDestination?.hasRoute<FavoritesRoute>() == true)
+        composeRule.onNodeWithText("Chưa có món yêu thích").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("nav_tab_shopping").performClick()
+        assertTrue(navController.currentDestination?.hasRoute<ShoppingListRoute>() == true)
+        composeRule.onNodeWithTag("shopping_add_fab").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("nav_tab_explore").performClick()
+        assertTrue(navController.currentDestination?.hasRoute<ExploreRoute>() == true)
+    }
+
+    @Test
+    fun clickingRecipeCard_opensDetailHidesBottomBar_andBackRestoresIt() {
+        composeRule.onNodeWithTag("explore_recipe_card_52772").performClick()
+
+        assertTrue(navController.currentDestination?.hasRoute<RecipeDetailRoute>() == true)
+        composeRule.onNodeWithTag("bottom_nav_bar").assertDoesNotExist()
+        composeRule.onNodeWithTag("detail_back_button").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("detail_back_button").performClick()
+        assertTrue(navController.currentDestination?.hasRoute<ExploreRoute>() == true)
+        composeRule.onNodeWithTag("bottom_nav_bar").assertIsDisplayed()
+    }
+
+    @Test
+    fun clickingAddShoppingFab_opensAddEditHidesBottomBar_andBackRestoresIt() {
+        composeRule.onNodeWithTag("nav_tab_shopping").performClick()
+        composeRule.onNodeWithTag("shopping_add_fab").performClick()
+
+        assertTrue(navController.currentDestination?.hasRoute<AddEditShoppingItemRoute>() == true)
+        composeRule.onNodeWithTag("bottom_nav_bar").assertDoesNotExist()
+        composeRule.onNodeWithTag("add_edit_back_button").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("add_edit_back_button").performClick()
+        assertTrue(navController.currentDestination?.hasRoute<ShoppingListRoute>() == true)
+        composeRule.onNodeWithTag("bottom_nav_bar").assertIsDisplayed()
+    }
+}
