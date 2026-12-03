@@ -1,0 +1,59 @@
+package com.se114.recipeandmealplanner.di
+
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.se114.recipeandmealplanner.feature.detail.RecipeDetailViewModel
+import com.se114.recipeandmealplanner.feature.explore.ExploreViewModel
+import com.se114.recipeandmealplanner.feature.favorites.FavoritesViewModel
+import com.se114.recipeandmealplanner.feature.shopping.AddEditShoppingItemViewModel
+import com.se114.recipeandmealplanner.feature.shopping.ShoppingListViewModel
+
+/**
+ * Factory cung cấp các ViewModel MVVM từ AppContainer dùng chung cho cả app và Compose UI Test.
+ */
+object AppViewModelProvider {
+
+    fun exploreFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            ExploreViewModel(recipeRepository = container.recipeRepository)
+        }
+    }
+
+    fun favoritesFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            FavoritesViewModel(recipeRepository = container.recipeRepository)
+        }
+    }
+
+    fun shoppingListFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            ShoppingListViewModel(shoppingRepository = container.shoppingRepository)
+        }
+    }
+
+    fun recipeDetailFactory(
+        container: AppContainer,
+        mealId: String
+    ): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            RecipeDetailViewModel(
+                mealId = mealId,
+                recipeRepository = container.recipeRepository,
+                shoppingRepository = container.shoppingRepository
+            )
+        }
+    }
+
+    fun addEditShoppingItemFactory(
+        container: AppContainer,
+        itemId: Long
+    ): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            AddEditShoppingItemViewModel(
+                itemId = itemId,
+                shoppingRepository = container.shoppingRepository
+            )
+        }
+    }
+}

@@ -1,0 +1,58 @@
+package com.se114.recipeandmealplanner.navigation
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.ui.graphics.vector.ImageVector
+import kotlinx.serialization.Serializable
+
+const val NEW_SHOPPING_ITEM_ID = -1L
+
+@Serializable
+data object ExploreRoute
+
+@Serializable
+data object FavoritesRoute
+
+@Serializable
+data object ShoppingListRoute
+
+@Serializable
+data class RecipeDetailRoute(val mealId: String)
+
+@Serializable
+data class AddEditShoppingItemRoute(val itemId: Long = NEW_SHOPPING_ITEM_ID)
+
+enum class TopLevelDestination(
+    val route: Any,
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+    val testTag: String
+) {
+    EXPLORE(
+        route = ExploreRoute,
+        label = "Khám phá",
+        selectedIcon = Icons.Filled.Explore,
+        unselectedIcon = Icons.Outlined.Explore,
+        testTag = "nav_tab_explore"
+    ),
+    FAVORITES(
+        route = FavoritesRoute,
+        label = "Yêu thích",
+        selectedIcon = Icons.Filled.Favorite,
+        unselectedIcon = Icons.Outlined.FavoriteBorder,
+        testTag = "nav_tab_favorites"
+    ),
+    SHOPPING(
+        route = ShoppingListRoute,
+        label = "Đi chợ",
+        selectedIcon = Icons.Filled.ShoppingCart,
+        unselectedIcon = Icons.Outlined.ShoppingCart,
+        testTag = "nav_tab_shopping"
+    )
+}
