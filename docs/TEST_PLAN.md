@@ -1,0 +1,57 @@
+# Kế Hoạch Kiểm Thử (Test Plan) – Recipe & Meal Planner
+
+**Phụ trách kiểm thử:** Hồ Huy Thuận (`24521735`)  
+**Mục tiêu:** Bao phủ toàn bộ 7 chức năng MVP, các luồng điều hướng và tình huống ngoại lệ (nhập liệu rỗng, danh sách rỗng, mất mạng/lỗi API, tắt mở lại app) trước khi nộp đồ án Tuần 4.
+
+---
+
+## 1. Phạm vi kiểm thử tự động (Đã dựng sẵn ở Giai đoạn 1)
+
+| Loại test | File | Nội dung kiểm tra |
+|---|---|---|
+| JVM Unit Test | `core/domain/ShoppingItemValidatorTest.kt` | Kiểm tra tên nguyên liệu rỗng/khoảng trắng, số lượng `0`/âm/không phải số, số nguyên & thập phân dấu `.` / `,` |
+| JVM Unit Test | `core/data/fake/FakeRecipeRepositoryTest.kt` | Tìm kiếm theo tên/nguyên liệu, lọc danh mục/nguyên liệu, chi tiết món, lưu/bỏ lưu yêu thích, lỗi mạng & phục hồi khi thử lại |
+| JVM Unit Test | `core/data/fake/FakeShoppingRepositoryTest.kt` | CRUD mục đi chợ, đánh dấu đã mua, xóa các mục đã mua, thêm hàng loạt từ công thức |
+| JVM Unit Test | `feature/SkeletonViewModelsTest.kt` | Chuyển trạng thái `UiState` (`Loading` -> `Success` / `Empty` / `Error`) trên ViewModel với `StandardTestDispatcher` |
+| Compose UI Test | `navigation/AppNavGraphTest.kt` | Kiểm tra Start Destination, chuyển 3 tab Bottom Bar, ẩn Bottom Bar ở 2 màn hình con và nút Back |
+
+---
+
+## 2. Ma trận kiểm thử thủ công & tích hợp (Thực hiện Tuần 4)
+
+### Nhóm A – Điều hướng (Navigation)
+
+| Mã TC | Kịch bản kiểm thử | Các bước thực hiện | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|---|
+| `TC-NAV-01` | Khởi động ứng dụng | Mở app lần đầu | Hiển thị màn hình **Khám phá** và Bottom Bar đủ 3 tab: Khám phá, Yêu thích, Đi chợ | ☐ |
+| `TC-NAV-02` | Chuyển đổi 3 tab chính | Chạm lần lượt tab Yêu thích → Đi chợ → Khám phá | Chuyển mượt, giữ đúng trạng thái cuộn/nhập của từng tab | ☐ |
+| `TC-NAV-03` | Mở & thoát Chi tiết công thức | Tại Khám phá hoặc Yêu thích, chọn 1 món → bấm nút Back | Bottom Bar ẩn ở màn hình Chi tiết; bấm Back quay đúng màn hình trước đó và Bottom Bar hiện lại | ☐ |
+| `TC-NAV-04` | Mở & thoát Thêm/Sửa đi chợ | Tại Đi chợ, bấm nút `+` hoặc nút Sửa → bấm Back | Bottom Bar ẩn ở màn hình Thêm/Sửa; bấm Back quay lại Danh sách đi chợ | ☐ |
+
+### Nhóm B – Khám phá & Chi tiết công thức (TheMealDB API + YouTube Intent)
+
+| Mã TC | Kịch bản kiểm thử | Các bước thực hiện | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|---|
+| `TC-EXP-01` | Tải danh sách & tìm kiếm từ khóa | Nhập tên món/nguyên liệu (VD: `Chicken`) tại màn hình Khám phá | Hiển thị danh sách công thức khớp từ TheMealDB API | ☐ |
+| `TC-EXP-02` | Lọc theo danh mục | Chọn danh mục (Seafood, Vegetarian, Dessert...) | Danh sách cập nhật đúng các món thuộc danh mục đã chọn | ☐ |
+| `TC-EXP-03` | Kết quả tìm kiếm rỗng | Nhập chuỗi không tồn tại (VD: `zzzznotfound`) | Hiển thị giao diện danh sách rỗng (`EmptyState`), không bị màn hình trắng hoặc crash | ☐ |
+| `TC-DET-01` | Xem chi tiết & mở video YouTube | Chọn món có `youtubeUrl` → bấm nút **Xem video** | Mở YouTube hoặc trình duyệt qua `Intent.ACTION_VIEW` | ☐ |
+| `TC-DET-02` | Món không có link YouTube | Chọn món có `youtubeUrl` rỗng/null | Nút video bị ẩn hoặc vô hiệu hóa an toàn, không văng app | ☐ |
+
+### Nhóm C – Món yêu thích & Danh sách đi chợ (Room CRUD & Validation)
+
+| Mã TC | Kịch bản kiểm thử | Các bước thực hiện | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|---|
+| `TC-FAV-01` | Lưu & bỏ lưu yêu thích | Bấm trái tim ở Chi tiết → mở tab Yêu thích → bấm xóa/bỏ lưu | Món xuất hiện trong Yêu thích; khi bỏ lưu thì biến mất và hiển thị EmptyState nếu hết món | ☐ |
+| `TC-FAV-02` | Thêm nguyên liệu từ công thức | Tại Chi tiết công thức, bấm thêm nguyên liệu vào đi chợ → mở tab Đi chợ | Nguyên liệu của món được thêm vào Danh sách đi chợ | ☐ |
+| `TC-SHP-01` | Kiểm tra đầu vào rỗng / sai | Vào Thêm mục đi chợ → để trống tên hoặc nhập số lượng `0` / `-2` / `abc` → bấm Lưu | Không cho lưu, hiển thị thông báo lỗi ngay dưới ô nhập | ☐ |
+| `TC-SHP-02` | Thêm, Sửa, Đánh dấu, Xóa | Thêm mới → Sửa tên/số lượng → Tick đã mua → Xóa mục | Mọi thao tác cập nhật đúng danh sách ngay lập tức | ☐ |
+| `TC-SHP-03` | Danh sách đi chợ rỗng | Xóa toàn bộ mục đi chợ | Hiển thị EmptyState kèm nút thêm mới | ☐ |
+
+### Nhóm D – Xử lý mất mạng & Lưu trữ bền vững
+
+| Mã TC | Kịch bản kiểm thử | Các bước thực hiện | Kết quả mong đợi | Trạng thái |
+|---|---|---|---|---|
+| `TC-ERR-01` | Mất mạng khi tải Khám phá | Tắt Wi-Fi/4G → mở app hoặc tìm kiếm → bật lại mạng → bấm **Thử lại** | Hiện thông báo lỗi mất mạng + nút Thử lại; khi có mạng bấm Thử lại thì tải thành công | ☐ |
+| `TC-ERR-02` | Xem Món yêu thích & Đi chợ khi offline | Đã lưu sẵn món yêu thích và mục đi chợ → tắt Wi-Fi/4G → mở Yêu thích & Đi chợ | Vẫn xem đầy đủ thông tin công thức yêu thích và thêm/sửa/xóa Đi chợ bình thường | ☐ |
+| `TC-PER-01` | Lưu trữ bền vững khi tắt/mở app | Lưu 1 món yêu thích và thêm 1 mục đi chợ → Force close app → mở lại app | Cả món yêu thích lẫn mục đi chợ vẫn còn nguyên dữ liệu | ☐ |
