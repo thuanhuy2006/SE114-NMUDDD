@@ -3,8 +3,10 @@ package com.se114.recipeandmealplanner.di
 import android.content.Context
 import com.se114.recipeandmealplanner.core.data.RecipeRepository
 import com.se114.recipeandmealplanner.core.data.ShoppingRepository
-import com.se114.recipeandmealplanner.core.data.fake.FakeRecipeRepository
-import com.se114.recipeandmealplanner.core.data.fake.FakeShoppingRepository
+import com.se114.recipeandmealplanner.core.data.real.RealRecipeRepository
+import com.se114.recipeandmealplanner.core.data.real.RealShoppingRepository
+import com.se114.recipeandmealplanner.core.database.RecipePlannerDatabase
+import com.se114.recipeandmealplanner.core.network.NetworkModule
 
 /**
  * Hợp đồng Manual DI dùng chung cho toàn ứng dụng và bộ kiểm thử UI.
@@ -15,24 +17,27 @@ interface AppContainer {
 }
 
 /**
- * Container mặc định của ứng dụng.
+ * Container mặc định của ứng dụng: dữ liệu thật từ TheMealDB (Retrofit) + Room Database.
  *
- * HƯỚNG DẪN BÀN GIAO CHO DƯƠNG NGUYỄN PHÚ QUÝ:
- * - Giai đoạn 1 đang gắn sẵn FakeRecipeRepository & FakeShoppingRepository để Trường code UI song song.
- * - Khi hoàn thiện Retrofit (TheMealDB) và Room Database, Quý chỉ cần thay 2 dòng `by lazy` bên dưới
- *   bằng RealRecipeRepository(apiService, favoriteDao) và RealShoppingRepository(shoppingDao).
+ * FakeRecipeRepository & FakeShoppingRepository (core/data/fake/) vẫn được giữ lại cho
+ * Unit Test và Compose UI Test (AppNavGraphTest tự tạo AppContainer giả).
  */
 class DefaultAppContainer(
-    @Suppress("UNUSED_PARAMETER") private val context: Context
+    private val context: Context
 ) : AppContainer {
 
-    // TODO(Quý): Thay FakeRecipeRepository bằng RealRecipeRepository(TheMealDbApi, FavoriteRecipeDao)
-    override val recipeRepository: RecipeRepository by lazy {
-        FakeRecipeRepository()
+    private val database: RecipePlannerDatabase by lazy {
+        RecipePlannerDatabase.getInstance(context)
     }
 
-    // TODO(Quý): Thay FakeShoppingRepository bằng RealShoppingRepository(ShoppingItemDao)
+    override val recipeRepository: RecipeRepository by lazy {
+        RealRecipeRepository(
+            api = NetworkModule.createTheMealDbApi(),
+            favoriteDao = database.favoriteRecipeDao()
+        )
+    }
+
     override val shoppingRepository: ShoppingRepository by lazy {
-        FakeShoppingRepository()
+        RealShoppingRepository(dao = database.shoppingItemDao())
     }
 }
