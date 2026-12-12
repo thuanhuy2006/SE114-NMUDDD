@@ -24,7 +24,7 @@ class GeminiMealSuggestionRepository(
 
     override suspend fun suggestMeals(request: SuggestionRequest): Result<List<MealSuggestion>> {
         if (apiKey.isBlank()) {
-            return Result.failure(SuggestionException(SuggestionMessages.MISSING_API_KEY))
+            return Result.failure(SuggestionException(SuggestionMessages.MISSING_API_KEY, SuggestionErrorType.CONFIG))
         }
         if (!request.hasInput) {
             return Result.failure(SuggestionException(SuggestionMessages.NO_INPUT))
@@ -45,7 +45,7 @@ class GeminiMealSuggestionRepository(
         }
 
         if (suggestions.isEmpty()) {
-            return Result.failure(SuggestionException(SuggestionMessages.NO_SUGGESTION))
+            return Result.failure(SuggestionException(SuggestionMessages.NO_SUGGESTION, SuggestionErrorType.CONTENT))
         }
         return Result.success(attachRecipes(suggestions))
     }

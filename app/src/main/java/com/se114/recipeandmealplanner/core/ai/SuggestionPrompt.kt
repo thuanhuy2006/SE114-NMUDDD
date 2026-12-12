@@ -85,10 +85,10 @@ internal object SuggestionPrompt {
     /** Lấy phần chữ trả lời của Gemini; ném [SuggestionException] khi bị chặn hoặc rỗng. */
     fun extractText(response: GenerateContentResponse): String {
         if (response.promptFeedback?.blockReason != null) {
-            throw SuggestionException(SuggestionMessages.BLOCKED)
+            throw SuggestionException(SuggestionMessages.BLOCKED, SuggestionErrorType.CONTENT)
         }
         val candidate = response.candidates?.firstOrNull()
-            ?: throw SuggestionException(SuggestionMessages.NO_SUGGESTION)
+            ?: throw SuggestionException(SuggestionMessages.NO_SUGGESTION, SuggestionErrorType.CONTENT)
         val text = candidate.content?.parts.orEmpty()
             .filter { it.thought != true }
             .mapNotNull { it.text }
@@ -100,7 +100,8 @@ internal object SuggestionPrompt {
                 "SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII" -> SuggestionMessages.BLOCKED
                 "MAX_TOKENS" -> SuggestionMessages.TOO_LONG
                 else -> SuggestionMessages.NO_SUGGESTION
-            }
+            },
+            SuggestionErrorType.CONTENT
         )
     }
 

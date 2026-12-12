@@ -1,6 +1,8 @@
 package com.se114.recipeandmealplanner.feature
 
 import com.se114.recipeandmealplanner.MainDispatcherRule
+import com.se114.recipeandmealplanner.core.ai.SuggestionErrorType
+import com.se114.recipeandmealplanner.core.ai.SuggestionException
 import com.se114.recipeandmealplanner.core.ai.fake.FakeMealSuggestionRepository
 import com.se114.recipeandmealplanner.core.data.fake.FakeRecipeRepository
 import com.se114.recipeandmealplanner.core.data.fake.FakeShoppingRepository
@@ -10,7 +12,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -157,5 +161,78 @@ class SuggestViewModelTest {
         assertEquals(2, vm.context.value.favoriteCount)
         assertEquals(2, vm.context.value.shoppingItemCount)
         job.cancel()
+    }
+
+    @Test
+    fun rateLimited_showsNotice_locksButtonWithCountdown_thenUnlocks() = runTest {
+        val suggestions = FakeMealSuggestionRepository().apply {
+            nextError = SuggestionException(
+                "Đã vượt giới hạn",
+                SuggestionErrorType.RATE_LIMITED,
+                retryAfterSeconds = 3
+            )
+        }
+        val vm = viewModel(suggestions = suggestions)
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.canSuggest.collect {}
+        }
+        vm.onPreferenceChange("gà")
+        vm.suggest()
+        runCurrent()
+
+        assertTrue(vm.uiState.value is UiState.Error)
+        assertEquals(SuggestionErrorType.RATE_LIMITED, vm.error.value?.type)
+        assertEquals(3, vm.cooldownSeconds.value)
+        assertFalse(vm.canSuggest.value)
+
+        // Bấm lại khi còn phải chờ: không gọi AI, chỉ nhắc số giây còn lại.
+        vm.suggest()
+        runCurrent()
+        assertEquals(1, suggestions.requests.size)
+        assertEquals("Vui lòng đợi 3 giây nữa rồi thử lại.", vm.message.value)
+
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(2, vm.cooldownSeconds.value)
+
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertEquals(0, vm.cooldownSeconds.value)
+        assertTrue(vm.canSuggest.value)
+
+        vm.retry()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value is UiState.Success)
+        assertNull(vm.error.value)
+        assertEquals(2, suggestions.requests.size)
+        job.cancel()
+    }
+
+    @Test
+    fun rateLimitedWithoutDelay_usesDefaultCountdown() = runTest {
+        val suggestions = FakeMealSuggestionRepository().apply {
+            nextError = SuggestionException("Đã vượt giới hạn", SuggestionErrorType.RATE_LIMITED)
+        }
+        val vm = viewModel(suggestions = suggestions)
+        vm.onPreferenceChange("gà")
+        vm.suggest()
+        runCurrent()
+
+        assertEquals(30, vm.cooldownSeconds.value)
+    }
+
+    @Test
+    fun otherErrors_keepTheirType_andDoNotStartCountdown() = runTest {
+        val suggestions = FakeMealSuggestionRepository().apply {
+            nextError = SuggestionException("Sai key", SuggestionErrorType.CONFIG)
+        }
+        val vm = viewModel(suggestions = suggestions)
+        vm.onPreferenceChange("gà")
+        vm.suggest()
+        advanceUntilIdle()
+
+        assertEquals(SuggestionErrorType.CONFIG, vm.error.value?.type)
+        assertEquals("Sai key", vm.error.value?.message)
+        assertEquals(0, vm.cooldownSeconds.value)
     }
 }

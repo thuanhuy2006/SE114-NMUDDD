@@ -14,8 +14,8 @@
 | JVM Unit Test | `core/data/fake/FakeShoppingRepositoryTest.kt` | CRUD mục đi chợ, đánh dấu đã mua, xóa các mục đã mua, thêm hàng loạt từ công thức |
 | JVM Unit Test | `feature/SkeletonViewModelsTest.kt` | Chuyển trạng thái `UiState` (`Loading` -> `Success` / `Empty` / `Error`) trên ViewModel với `StandardTestDispatcher` |
 | JVM Unit Test | `core/ai/SuggestionPromptTest.kt` | Dựng prompt gửi Gemini (giới hạn độ dài, bỏ mục trống), đọc JSON trả về (bọc ```json, mảng trực tiếp, món trùng/thiếu tên, thời gian nấu), câu trả lời bị chặn hoặc bị cắt |
-| JVM Unit Test | `core/ai/GeminiMealSuggestionRepositoryTest.kt` | Thiếu API key, không có dữ liệu đầu vào, nối công thức TheMealDB, lỗi mạng / HTTP 400 / 403 / 404 / 429 / 5xx chuyển thành thông báo tiếng Việt |
-| JVM Unit Test | `feature/SuggestViewModelTest.kt` | Trạng thái Gợi ý AI (chưa hỏi -> `Loading` -> `Success` / `Empty` / `Error` + Thử lại), bật/tắt dữ liệu Yêu thích & Đi chợ, thêm nguyên liệu thiếu vào đi chợ không bị trùng |
+| JVM Unit Test | `core/ai/GeminiMealSuggestionRepositoryTest.kt` | Thiếu API key, không có dữ liệu đầu vào, nối công thức TheMealDB, lỗi mạng / HTTP 400 / 403 / 404 / 429 / 5xx chuyển thành thông báo tiếng Việt kèm loại lỗi; 429 đọc thời gian chờ từ `Retry-After` hoặc `retryDelay`, tách riêng hết lượt trong ngày |
+| JVM Unit Test | `feature/SuggestViewModelTest.kt` | Trạng thái Gợi ý AI (chưa hỏi -> `Loading` -> `Success` / `Empty` / `Error` + Thử lại), bật/tắt dữ liệu Yêu thích & Đi chợ, thêm nguyên liệu thiếu vào đi chợ không bị trùng; bị giới hạn lượt gọi thì khóa nút và đếm ngược rồi mở lại |
 | Compose UI Test | `navigation/AppNavGraphTest.kt` | Kiểm tra Start Destination, chuyển các tab Bottom Bar (gồm tab Gợi ý AI), ẩn Bottom Bar ở 2 màn hình con và nút Back, mở công thức từ gợi ý AI |
 
 ---
@@ -67,5 +67,7 @@
 | `TC-AI-02` | Gợi ý theo dữ liệu trong máy | Có sẵn món yêu thích và mục đi chợ → để trống ô mong muốn → bấm **Gợi ý món** | AI gợi ý món dùng nguyên liệu trong danh sách đi chợ, hợp khẩu vị món yêu thích | ☐ |
 | `TC-AI-03` | Mở công thức tham khảo | Ở món có nút **Xem công thức** → bấm nút | Mở màn hình Chi tiết công thức TheMealDB, bấm Back quay lại danh sách gợi ý | ☐ |
 | `TC-AI-04` | Thêm nguyên liệu thiếu vào đi chợ | Bấm **Thêm vào đi chợ** ở một món → mở tab Đi chợ | Các nguyên liệu cần mua xuất hiện; nút đổi thành **Đã thêm**, bấm lại không thêm trùng | ☐ |
-| `TC-AI-05` | Chưa cấu hình API key | Xóa `GEMINI_API_KEY` trong `local.properties` → build lại → bấm **Gợi ý món** | Báo "Chưa cấu hình Gemini API key..." kèm nút Thử lại, app không crash | ☐ |
-| `TC-AI-06` | Mất mạng khi gợi ý | Tắt Wi-Fi/4G → bấm **Gợi ý món** → bật lại mạng → bấm **Thử lại** | Báo lỗi mất mạng; khi có mạng bấm Thử lại thì nhận được gợi ý | ☐ |
+| `TC-AI-05` | Chưa cấu hình API key | Xóa `GEMINI_API_KEY` trong `local.properties` → build lại → bấm **Gợi ý món** | Thẻ lỗi "Chưa cấu hình đúng Gemini" báo "Chưa cấu hình Gemini API key..." và hướng dẫn sửa `local.properties`, không có nút Thử lại, app không crash | ☐ |
+| `TC-AI-06` | Mất mạng khi gợi ý | Tắt Wi-Fi/4G → bấm **Gợi ý món** → bật lại mạng → bấm **Thử lại** | Thẻ lỗi "Không có kết nối mạng"; khi có mạng bấm Thử lại thì nhận được gợi ý | ☐ |
+| `TC-AI-07` | Vượt giới hạn lượt gọi mỗi phút | Bấm **Gợi ý món** liên tục nhiều lần cho tới khi Gemini trả lỗi 429 | Thẻ lỗi "Đã vượt giới hạn lượt gọi"; nút đổi thành **Thử lại sau N giây** và đếm ngược, hết giờ thì nút mở lại | ☐ |
+| `TC-AI-08` | Hết lượt gọi trong ngày | Dùng key đã hết hạn mức ngày của gói miễn phí → bấm **Gợi ý món** | Thẻ lỗi "Đã hết lượt gọi miễn phí hôm nay" kèm hướng dẫn, không đếm ngược | ☐ |

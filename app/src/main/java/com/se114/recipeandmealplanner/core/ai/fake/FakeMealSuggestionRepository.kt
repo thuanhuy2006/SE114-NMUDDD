@@ -2,6 +2,7 @@ package com.se114.recipeandmealplanner.core.ai.fake
 
 import com.se114.recipeandmealplanner.core.ai.MealSuggestion
 import com.se114.recipeandmealplanner.core.ai.MealSuggestionRepository
+import com.se114.recipeandmealplanner.core.ai.SuggestionErrorType
 import com.se114.recipeandmealplanner.core.ai.SuggestionException
 import com.se114.recipeandmealplanner.core.ai.SuggestionRequest
 import com.se114.recipeandmealplanner.core.data.fake.FakeRecipeRepository
@@ -16,14 +17,26 @@ class FakeMealSuggestionRepository(
 
     val requests = mutableListOf<SuggestionRequest>()
 
-    /** Đặt = true để giả lập lỗi (mất mạng, hết lượt gọi...) cho lần gọi kế tiếp. */
+    /** Đặt = true để giả lập lỗi mất mạng cho lần gọi kế tiếp. */
     var shouldFailNextRequest: Boolean = false
+
+    /** Lỗi cụ thể (ví dụ vượt giới hạn lượt gọi) sẽ trả về cho lần gọi kế tiếp. */
+    var nextError: SuggestionException? = null
 
     override suspend fun suggestMeals(request: SuggestionRequest): Result<List<MealSuggestion>> {
         requests += request
+        nextError?.let { error ->
+            nextError = null
+            return Result.failure(error)
+        }
         if (shouldFailNextRequest) {
             shouldFailNextRequest = false
-            return Result.failure(SuggestionException("Không có kết nối Internet. Vui lòng thử lại."))
+            return Result.failure(
+                SuggestionException(
+                    "Không có kết nối Internet. Vui lòng thử lại.",
+                    SuggestionErrorType.OFFLINE
+                )
+            )
         }
         return Result.success(suggestions.take(request.maxSuggestions))
     }

@@ -5,10 +5,43 @@ import retrofit2.HttpException
 import java.io.IOException
 import java.net.SocketTimeoutException
 
+/** Nhóm lỗi để màn hình Gợi ý AI chọn biểu tượng, tiêu đề và cách cho người dùng thử lại. */
+enum class SuggestionErrorType {
+    /** Gọi quá nhanh so với giới hạn mỗi phút (HTTP 429). Có thể thử lại sau vài giây. */
+    RATE_LIMITED,
+
+    /** Đã hết hạn mức trong ngày của gói miễn phí (HTTP 429, quota theo ngày). */
+    DAILY_QUOTA,
+
+    /** Thiếu hoặc sai API key / model trong local.properties. Thử lại không giúp được. */
+    CONFIG,
+
+    /** Mất mạng. */
+    OFFLINE,
+
+    /** Gemini phản hồi quá lâu. */
+    TIMEOUT,
+
+    /** Máy chủ Gemini lỗi hoặc quá tải (HTTP 5xx). */
+    SERVER,
+
+    /** AI trả lời nhưng không dùng được (bị chặn, rỗng, sai định dạng). */
+    CONTENT,
+
+    UNKNOWN
+}
+
 /**
  * Lỗi của tính năng Gợi ý AI, đã chuyển sang câu tiếng Việt để UI hiển thị trực tiếp.
+ *
+ * @param retryAfterSeconds số giây nên chờ trước khi gọi lại (chỉ có khi bị giới hạn lượt gọi).
  */
-class SuggestionException(message: String, cause: Throwable? = null) : Exception(message, cause)
+class SuggestionException(
+    message: String,
+    val type: SuggestionErrorType = SuggestionErrorType.UNKNOWN,
+    val retryAfterSeconds: Int? = null,
+    cause: Throwable? = null
+) : Exception(message, cause)
 
 internal object SuggestionMessages {
     const val MISSING_API_KEY =
@@ -28,34 +61,82 @@ internal object SuggestionMessages {
         "API key chưa được phép dùng Gemini API. Hãy kiểm tra key trong Google AI Studio."
     const val MODEL_NOT_FOUND =
         "Không tìm thấy model Gemini đã cấu hình. Hãy kiểm tra GEMINI_MODEL trong local.properties."
-    const val RATE_LIMITED = "Đã vượt giới hạn lượt gọi Gemini. Vui lòng đợi một lát rồi thử lại."
+    const val RATE_LIMITED =
+        "Bạn đang gọi Gemini nhanh hơn giới hạn của gói miễn phí. Vui lòng đợi một lát rồi thử lại."
+    const val DAILY_QUOTA =
+        "Đã dùng hết lượt gọi Gemini miễn phí của hôm nay. Hãy thử lại sau, " +
+            "hoặc đổi GEMINI_MODEL sang model khác trong local.properties."
     const val UNKNOWN = "Không thể lấy gợi ý từ AI. Vui lòng thử lại."
 }
 
+/** Thời gian chờ mặc định khi Gemini báo 429 mà không nói phải chờ bao lâu. */
+internal const val DEFAULT_RETRY_AFTER_SECONDS = 30
+private const val MAX_RETRY_AFTER_SECONDS = 300
+
 internal fun Throwable.toSuggestionException(): SuggestionException = when (this) {
     is SuggestionException -> this
-    is SocketTimeoutException -> SuggestionException(SuggestionMessages.TIMEOUT, this)
-    is IOException -> SuggestionException(SuggestionMessages.OFFLINE, this)
-    is HttpException -> SuggestionException(httpMessage(this), this)
-    is JsonParseException -> SuggestionException(SuggestionMessages.INVALID_FORMAT, this)
-    else -> SuggestionException(SuggestionMessages.UNKNOWN, this)
+    is SocketTimeoutException ->
+        SuggestionException(SuggestionMessages.TIMEOUT, SuggestionErrorType.TIMEOUT, cause = this)
+    is IOException ->
+        SuggestionException(SuggestionMessages.OFFLINE, SuggestionErrorType.OFFLINE, cause = this)
+    is HttpException -> httpError(this)
+    is JsonParseException ->
+        SuggestionException(SuggestionMessages.INVALID_FORMAT, SuggestionErrorType.CONTENT, cause = this)
+    else -> SuggestionException(SuggestionMessages.UNKNOWN, SuggestionErrorType.UNKNOWN, cause = this)
 }
 
-private fun httpMessage(error: HttpException): String {
+private fun httpError(error: HttpException): SuggestionException {
     val code = error.code()
+    // errorBody chỉ đọc được một lần nên đọc trước rồi dùng chung.
+    val body = runCatching { error.response()?.errorBody()?.string() }.getOrNull().orEmpty()
+
+    fun config(message: String) = SuggestionException(message, SuggestionErrorType.CONFIG, cause = error)
+
     return when {
-        code == 400 && error.isInvalidApiKey() -> SuggestionMessages.INVALID_KEY
-        code == 400 -> SuggestionMessages.BAD_REQUEST
-        code == 401 || code == 403 -> SuggestionMessages.FORBIDDEN
-        code == 404 -> SuggestionMessages.MODEL_NOT_FOUND
-        code == 429 -> SuggestionMessages.RATE_LIMITED
-        code in 500..599 -> "Máy chủ Gemini đang bận (mã $code). Vui lòng thử lại sau."
-        else -> "Gemini trả về lỗi (mã $code). Vui lòng thử lại sau."
+        code == 400 && body.isInvalidApiKey() -> config(SuggestionMessages.INVALID_KEY)
+        code == 400 -> config(SuggestionMessages.BAD_REQUEST)
+        code == 401 || code == 403 -> config(SuggestionMessages.FORBIDDEN)
+        code == 404 -> config(SuggestionMessages.MODEL_NOT_FOUND)
+        code == 429 && body.isDailyQuota() -> SuggestionException(
+            SuggestionMessages.DAILY_QUOTA,
+            SuggestionErrorType.DAILY_QUOTA,
+            cause = error
+        )
+        code == 429 -> SuggestionException(
+            SuggestionMessages.RATE_LIMITED,
+            SuggestionErrorType.RATE_LIMITED,
+            retryAfterSeconds = retryAfterSeconds(error, body),
+            cause = error
+        )
+        code in 500..599 -> SuggestionException(
+            "Máy chủ Gemini đang bận (mã $code). Vui lòng thử lại sau.",
+            SuggestionErrorType.SERVER,
+            cause = error
+        )
+        else -> SuggestionException(
+            "Gemini trả về lỗi (mã $code). Vui lòng thử lại sau.",
+            SuggestionErrorType.UNKNOWN,
+            cause = error
+        )
     }
 }
 
 /** Gemini trả 400 kèm lý do "API_KEY_INVALID" khi key sai. */
-private fun HttpException.isInvalidApiKey(): Boolean {
-    val body = runCatching { response()?.errorBody()?.string() }.getOrNull().orEmpty()
-    return body.contains("API_KEY_INVALID") || body.contains("API key not valid", ignoreCase = true)
+private fun String.isInvalidApiKey(): Boolean =
+    contains("API_KEY_INVALID") || contains("API key not valid", ignoreCase = true)
+
+/** Quota theo ngày có quotaId dạng "...PerDay..." trong chi tiết lỗi 429. */
+private fun String.isDailyQuota(): Boolean = contains("PerDay", ignoreCase = true)
+
+private val RETRY_DELAY_REGEX = Regex("\"retryDelay\"\\s*:\\s*\"(\\d+)(?:\\.\\d+)?s\"")
+
+/**
+ * Số giây nên chờ: ưu tiên header Retry-After, sau đó tới "retryDelay" (ví dụ "41s") trong
+ * nội dung lỗi của Gemini, nếu không có thì dùng [DEFAULT_RETRY_AFTER_SECONDS].
+ */
+private fun retryAfterSeconds(error: HttpException, body: String): Int {
+    val fromHeader = error.response()?.headers()?.get("Retry-After")?.trim()?.toIntOrNull()
+    val fromBody = RETRY_DELAY_REGEX.find(body)?.groupValues?.get(1)?.toIntOrNull()
+    return (fromHeader ?: fromBody ?: DEFAULT_RETRY_AFTER_SECONDS)
+        .coerceIn(1, MAX_RETRY_AFTER_SECONDS)
 }

@@ -17,9 +17,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddShoppingCart
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -40,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
@@ -49,8 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.se114.recipeandmealplanner.core.ai.MealSuggestion
+import com.se114.recipeandmealplanner.core.ai.SuggestionErrorType
 import com.se114.recipeandmealplanner.core.ui.components.EmptyState
-import com.se114.recipeandmealplanner.core.ui.components.ErrorRetryState
 import com.se114.recipeandmealplanner.core.ui.state.UiState
 
 /**
@@ -72,6 +82,8 @@ fun SuggestScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val addedToShopping by viewModel.addedToShopping.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val error by viewModel.error.collectAsStateWithLifecycle()
+    val cooldownSeconds by viewModel.cooldownSeconds.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val focusManager = LocalFocusManager.current
@@ -109,6 +121,7 @@ fun SuggestScreen(
                     onUseShoppingListChange = viewModel::onUseShoppingListChange,
                     context = context,
                     canSuggest = canSuggest && !isLoading,
+                    cooldownSeconds = cooldownSeconds,
                     onSuggestClick = {
                         focusManager.clearFocus()
                         viewModel.suggest()
@@ -126,8 +139,9 @@ fun SuggestScreen(
                     )
                 }
                 is UiState.Error -> item(key = "error") {
-                    ErrorRetryState(
-                        message = state.message,
+                    SuggestionErrorCard(
+                        error = error ?: SuggestionError(SuggestionErrorType.UNKNOWN, state.message),
+                        cooldownSeconds = cooldownSeconds,
                         onRetry = viewModel::retry
                     )
                 }
@@ -159,6 +173,7 @@ private fun SuggestionInput(
     onUseShoppingListChange: (Boolean) -> Unit,
     context: SuggestionContext,
     canSuggest: Boolean,
+    cooldownSeconds: Int,
     onSuggestClick: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -209,8 +224,16 @@ private fun SuggestionInput(
                 .fillMaxWidth()
                 .testTag("suggest_button")
         ) {
-            Icon(Icons.Outlined.AutoAwesome, contentDescription = null)
-            Text(text = "Gợi ý món", modifier = Modifier.padding(start = 8.dp))
+            if (cooldownSeconds > 0) {
+                Icon(Icons.Outlined.Timer, contentDescription = null)
+                Text(
+                    text = "Thử lại sau $cooldownSeconds giây",
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            } else {
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null)
+                Text(text = "Gợi ý món", modifier = Modifier.padding(start = 8.dp))
+            }
         }
         Text(
             text = "Mong muốn và dữ liệu bạn chọn sẽ được gửi tới Gemini (Google) để tạo gợi ý.",
@@ -232,6 +255,120 @@ private fun SuggestionIntro() {
             .padding(vertical = 16.dp)
             .testTag("suggest_intro")
     )
+}
+
+/** Biểu tượng, tiêu đề và gợi ý cách xử lý cho từng loại lỗi. */
+private data class ErrorPresentation(
+    val icon: ImageVector,
+    val title: String,
+    val hint: String?,
+    val canRetry: Boolean
+)
+
+private fun SuggestionErrorType.presentation(): ErrorPresentation = when (this) {
+    SuggestionErrorType.RATE_LIMITED -> ErrorPresentation(
+        icon = Icons.Outlined.HourglassEmpty,
+        title = "Đã vượt giới hạn lượt gọi",
+        hint = "Gói miễn phí của Gemini giới hạn số lần gọi mỗi phút. " +
+            "Nút gợi ý sẽ mở lại khi hết thời gian chờ.",
+        canRetry = true
+    )
+    SuggestionErrorType.DAILY_QUOTA -> ErrorPresentation(
+        icon = Icons.Outlined.EventBusy,
+        title = "Đã hết lượt gọi miễn phí hôm nay",
+        hint = "Bạn có thể xem hạn mức còn lại trong Google AI Studio.",
+        canRetry = true
+    )
+    SuggestionErrorType.CONFIG -> ErrorPresentation(
+        icon = Icons.Outlined.Key,
+        title = "Chưa cấu hình đúng Gemini",
+        hint = "Sửa file local.properties, bấm Sync Project rồi chạy lại app.",
+        canRetry = false
+    )
+    SuggestionErrorType.OFFLINE -> ErrorPresentation(
+        icon = Icons.Outlined.WifiOff,
+        title = "Không có kết nối mạng",
+        hint = null,
+        canRetry = true
+    )
+    SuggestionErrorType.TIMEOUT -> ErrorPresentation(
+        icon = Icons.Outlined.Timer,
+        title = "Gemini phản hồi quá lâu",
+        hint = null,
+        canRetry = true
+    )
+    SuggestionErrorType.SERVER -> ErrorPresentation(
+        icon = Icons.Outlined.CloudOff,
+        title = "Máy chủ Gemini đang bận",
+        hint = null,
+        canRetry = true
+    )
+    SuggestionErrorType.CONTENT -> ErrorPresentation(
+        icon = Icons.Outlined.Info,
+        title = "Chưa có gợi ý phù hợp",
+        hint = null,
+        canRetry = true
+    )
+    SuggestionErrorType.UNKNOWN -> ErrorPresentation(
+        icon = Icons.Outlined.ErrorOutline,
+        title = "Không lấy được gợi ý",
+        hint = null,
+        canRetry = true
+    )
+}
+
+@Composable
+private fun SuggestionErrorCard(
+    error: SuggestionError,
+    cooldownSeconds: Int,
+    onRetry: () -> Unit
+) {
+    val presentation = error.type.presentation()
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("suggest_error_card"),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(imageVector = presentation.icon, contentDescription = null)
+                Text(
+                    text = presentation.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.testTag("suggest_error_title")
+                )
+            }
+            Text(text = error.message, style = MaterialTheme.typography.bodyMedium)
+            if (presentation.hint != null) {
+                Text(text = presentation.hint, style = MaterialTheme.typography.bodySmall)
+            }
+            if (presentation.canRetry) {
+                OutlinedButton(
+                    onClick = onRetry,
+                    enabled = cooldownSeconds == 0,
+                    modifier = Modifier.testTag("suggest_retry_button")
+                ) {
+                    Text(
+                        text = if (cooldownSeconds > 0) {
+                            "Thử lại sau $cooldownSeconds giây"
+                        } else {
+                            "Thử lại"
+                        }
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
