@@ -5,11 +5,14 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.testing.TestNavHostController
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.se114.recipeandmealplanner.core.ai.MealSuggestionRepository
+import com.se114.recipeandmealplanner.core.ai.fake.FakeMealSuggestionRepository
 import com.se114.recipeandmealplanner.core.data.RecipeRepository
 import com.se114.recipeandmealplanner.core.data.ShoppingRepository
 import com.se114.recipeandmealplanner.core.data.fake.FakeRecipeRepository
@@ -39,6 +42,8 @@ class AppNavGraphTest {
         fakeContainer = object : AppContainer {
             override val recipeRepository: RecipeRepository = FakeRecipeRepository()
             override val shoppingRepository: ShoppingRepository = FakeShoppingRepository()
+            override val mealSuggestionRepository: MealSuggestionRepository =
+                FakeMealSuggestionRepository()
         }
 
         composeRule.setContent {
@@ -57,6 +62,7 @@ class AppNavGraphTest {
         composeRule.onNodeWithTag("nav_tab_explore").assertIsDisplayed()
         composeRule.onNodeWithTag("nav_tab_favorites").assertIsDisplayed()
         composeRule.onNodeWithTag("nav_tab_shopping").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_tab_suggest").assertIsDisplayed()
         assertTrue(navController.currentDestination?.hasRoute<ExploreRoute>() == true)
     }
 
@@ -99,5 +105,20 @@ class AppNavGraphTest {
         composeRule.onNodeWithTag("add_edit_back_button").performClick()
         assertTrue(navController.currentDestination?.hasRoute<ShoppingListRoute>() == true)
         composeRule.onNodeWithTag("bottom_nav_bar").assertIsDisplayed()
+    }
+
+    @Test
+    fun suggestTab_showsAiSuggestions_andOpensRecipeDetail() {
+        composeRule.onNodeWithTag("nav_tab_suggest").performClick()
+        assertTrue(navController.currentDestination?.hasRoute<SuggestRoute>() == true)
+        composeRule.onNodeWithTag("suggest_intro").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("suggest_preference_field").performTextInput("món gà")
+        composeRule.onNodeWithTag("suggest_button").performClick()
+        composeRule.onNodeWithText("Gà sốt teriyaki").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("suggestion_open_recipe_52772").performClick()
+        assertTrue(navController.currentDestination?.hasRoute<RecipeDetailRoute>() == true)
+        composeRule.onNodeWithTag("bottom_nav_bar").assertDoesNotExist()
     }
 }

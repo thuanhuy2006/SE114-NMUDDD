@@ -1,6 +1,10 @@
 package com.se114.recipeandmealplanner.di
 
 import android.content.Context
+import com.se114.recipeandmealplanner.BuildConfig
+import com.se114.recipeandmealplanner.core.ai.GeminiApi
+import com.se114.recipeandmealplanner.core.ai.GeminiMealSuggestionRepository
+import com.se114.recipeandmealplanner.core.ai.MealSuggestionRepository
 import com.se114.recipeandmealplanner.core.data.RecipeRepository
 import com.se114.recipeandmealplanner.core.data.ShoppingRepository
 import com.se114.recipeandmealplanner.core.data.real.RealRecipeRepository
@@ -14,10 +18,12 @@ import com.se114.recipeandmealplanner.core.network.NetworkModule
 interface AppContainer {
     val recipeRepository: RecipeRepository
     val shoppingRepository: ShoppingRepository
+    val mealSuggestionRepository: MealSuggestionRepository
 }
 
 /**
- * Container mặc định của ứng dụng: dữ liệu thật từ TheMealDB (Retrofit) + Room Database.
+ * Container mặc định của ứng dụng: dữ liệu thật từ TheMealDB (Retrofit) + Room Database,
+ * cùng gợi ý món bằng Gemini API.
  *
  * FakeRecipeRepository & FakeShoppingRepository (core/data/fake/) vẫn được giữ lại cho
  * Unit Test và Compose UI Test (AppNavGraphTest tự tạo AppContainer giả).
@@ -39,5 +45,15 @@ class DefaultAppContainer(
 
     override val shoppingRepository: ShoppingRepository by lazy {
         RealShoppingRepository(dao = database.shoppingItemDao())
+    }
+
+    /** Gợi ý món bằng Gemini; API key và model đọc từ local.properties qua BuildConfig. */
+    override val mealSuggestionRepository: MealSuggestionRepository by lazy {
+        GeminiMealSuggestionRepository(
+            api = GeminiApi.create(),
+            apiKey = BuildConfig.GEMINI_API_KEY,
+            model = BuildConfig.GEMINI_MODEL,
+            recipeRepository = recipeRepository
+        )
     }
 }
