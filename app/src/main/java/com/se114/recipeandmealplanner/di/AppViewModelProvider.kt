@@ -8,6 +8,7 @@ import com.se114.recipeandmealplanner.feature.explore.ExploreViewModel
 import com.se114.recipeandmealplanner.feature.favorites.FavoritesViewModel
 import com.se114.recipeandmealplanner.feature.shopping.AddEditShoppingItemViewModel
 import com.se114.recipeandmealplanner.feature.shopping.ShoppingListViewModel
+import com.se114.recipeandmealplanner.feature.suggest.SuggestViewModel
 
 /**
  * Factory cung cấp các ViewModel MVVM từ AppContainer dùng chung cho cả app và Compose UI Test.
@@ -29,6 +30,16 @@ object AppViewModelProvider {
     fun shoppingListFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
         initializer {
             ShoppingListViewModel(shoppingRepository = container.shoppingRepository)
+        }
+    }
+
+    fun suggestFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            SuggestViewModel(
+                suggestionRepository = container.mealSuggestionRepository,
+                recipeRepository = container.recipeRepository,
+                shoppingRepository = container.shoppingRepository
+            )
         }
     }
 

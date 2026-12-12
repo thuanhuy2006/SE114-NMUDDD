@@ -26,10 +26,12 @@ import com.se114.recipeandmealplanner.feature.shopping.AddEditShoppingItemScreen
 import com.se114.recipeandmealplanner.feature.shopping.AddEditShoppingItemViewModel
 import com.se114.recipeandmealplanner.feature.shopping.ShoppingListScreen
 import com.se114.recipeandmealplanner.feature.shopping.ShoppingListViewModel
+import com.se114.recipeandmealplanner.feature.suggest.SuggestScreen
+import com.se114.recipeandmealplanner.feature.suggest.SuggestViewModel
 
 /**
- * Biểu đồ điều hướng Type-Safe Compose cho toàn bộ 5 màn hình chính.
- * Tự động hiển thị Bottom Navigation Bar ở 3 tab chính và ẩn ở 2 màn hình con.
+ * Biểu đồ điều hướng Type-Safe Compose cho toàn bộ 6 màn hình.
+ * Tự động hiển thị Bottom Navigation Bar ở 4 tab chính và ẩn ở 2 màn hình con.
  */
 @Composable
 fun AppNavGraph(
@@ -105,6 +107,18 @@ fun AppNavGraph(
                     },
                     onEditItemClick = { itemId ->
                         navController.navigate(AddEditShoppingItemRoute(itemId = itemId))
+                    }
+                )
+            }
+
+            composable<SuggestRoute> {
+                val viewModel: SuggestViewModel = viewModel(
+                    factory = AppViewModelProvider.suggestFactory(appContainer)
+                )
+                SuggestScreen(
+                    viewModel = viewModel,
+                    onRecipeClick = { mealId ->
+                        navController.navigate(RecipeDetailRoute(mealId = mealId))
                     }
                 )
             }
