@@ -35,12 +35,15 @@ enum class SuggestionErrorType {
  * Lỗi của tính năng Gợi ý AI, đã chuyển sang câu tiếng Việt để UI hiển thị trực tiếp.
  *
  * @param retryAfterSeconds số giây nên chờ trước khi gọi lại (chỉ có khi bị giới hạn lượt gọi).
+ * @param modelUnavailable true khi model này không dùng được với key (không tồn tại hoặc
+ *   không có gói miễn phí), để app chuyển sang model khác.
  */
 class SuggestionException(
     message: String,
     val type: SuggestionErrorType = SuggestionErrorType.UNKNOWN,
     val retryAfterSeconds: Int? = null,
-    cause: Throwable? = null
+    cause: Throwable? = null,
+    val modelUnavailable: Boolean = false
 ) : Exception(message, cause)
 
 internal object SuggestionMessages {
@@ -66,6 +69,14 @@ internal object SuggestionMessages {
     const val DAILY_QUOTA =
         "Đã dùng hết lượt gọi Gemini miễn phí của hôm nay. Hãy thử lại sau, " +
             "hoặc đổi GEMINI_MODEL sang model khác trong local.properties."
+    const val ALL_MODELS_LIMITED =
+        "Các model Gemini miễn phí đều đang bị giới hạn lượt gọi. Vui lòng đợi một lát rồi thử lại."
+    const val ALL_MODELS_DAILY_QUOTA =
+        "Các model Gemini miễn phí đều đã hết lượt gọi của hôm nay. Vui lòng thử lại sau."
+    const val NOT_FREE_MODEL = "Model Gemini đã cấu hình không có gói miễn phí cho API key này."
+    const val NO_USABLE_MODEL =
+        "Không có model Gemini nào dùng được với API key này. Hãy kiểm tra GEMINI_MODEL trong " +
+            "local.properties, hoặc đặt GEMINI_MODEL=auto để app tự chọn model."
     const val UNKNOWN = "Không thể lấy gợi ý từ AI. Vui lòng thử lại."
 }
 
@@ -96,7 +107,18 @@ private fun httpError(error: HttpException): SuggestionException {
         code == 400 && body.isInvalidApiKey() -> config(SuggestionMessages.INVALID_KEY)
         code == 400 -> config(SuggestionMessages.BAD_REQUEST)
         code == 401 || code == 403 -> config(SuggestionMessages.FORBIDDEN)
-        code == 404 -> config(SuggestionMessages.MODEL_NOT_FOUND)
+        code == 404 -> SuggestionException(
+            SuggestionMessages.MODEL_NOT_FOUND,
+            SuggestionErrorType.CONFIG,
+            cause = error,
+            modelUnavailable = true
+        )
+        code == 429 && body.isZeroQuota() -> SuggestionException(
+            SuggestionMessages.NOT_FREE_MODEL,
+            SuggestionErrorType.CONFIG,
+            cause = error,
+            modelUnavailable = true
+        )
         code == 429 && body.isDailyQuota() -> SuggestionException(
             SuggestionMessages.DAILY_QUOTA,
             SuggestionErrorType.DAILY_QUOTA,
@@ -124,6 +146,11 @@ private fun httpError(error: HttpException): SuggestionException {
 /** Gemini trả 400 kèm lý do "API_KEY_INVALID" khi key sai. */
 private fun String.isInvalidApiKey(): Boolean =
     contains("API_KEY_INVALID") || contains("API key not valid", ignoreCase = true)
+
+/** Model không có gói miễn phí: Gemini báo hạn mức bằng 0 (ví dụ "limit: 0"). */
+private val ZERO_QUOTA_REGEX = Regex("\"?limit\"?\\s*:\\s*\"?0\\b")
+
+private fun String.isZeroQuota(): Boolean = ZERO_QUOTA_REGEX.containsMatchIn(this)
 
 /** Quota theo ngày có quotaId dạng "...PerDay..." trong chi tiết lỗi 429. */
 private fun String.isDailyQuota(): Boolean = contains("PerDay", ignoreCase = true)

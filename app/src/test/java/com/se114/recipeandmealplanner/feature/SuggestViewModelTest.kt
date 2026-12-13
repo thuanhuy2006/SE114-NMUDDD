@@ -51,6 +51,7 @@ class SuggestViewModelTest {
 
         val data = (vm.uiState.value as UiState.Success).data
         assertEquals("Gà sốt teriyaki", data.first().dishName)
+        assertEquals(FakeMealSuggestionRepository.FAKE_MODEL, vm.modelUsed.value)
         val request = suggestions.requests.single()
         assertEquals("món gà", request.preference)
         assertEquals(2, request.favoriteDishes.size)
@@ -232,6 +233,7 @@ class SuggestViewModelTest {
         advanceUntilIdle()
 
         assertEquals(SuggestionErrorType.CONFIG, vm.error.value?.type)
+        assertNull(vm.modelUsed.value)
         assertEquals("Sai key", vm.error.value?.message)
         assertEquals(0, vm.cooldownSeconds.value)
     }
