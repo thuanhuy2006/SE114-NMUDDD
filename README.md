@@ -44,10 +44,18 @@ Tab **Gợi ý AI** gọi thẳng Gemini API của Google bằng API key, không
 2. Mở file `local.properties` ở thư mục gốc (file này **không được commit**) và thêm:
    ```properties
    GEMINI_API_KEY=dán_key_của_bạn_vào_đây
-   # Không bắt buộc, mặc định là gemini-3.5-flash-lite
-   # GEMINI_MODEL=gemini-3.5-flash-lite
+   # Không bắt buộc, mặc định là auto
+   # GEMINI_MODEL=auto
    ```
 3. Bấm **Sync Project with Gradle Files** rồi build lại app. Key được đưa vào `BuildConfig.GEMINI_API_KEY` lúc build.
+
+#### Chọn model Gemini
+
+- **`auto` (mặc định, nên dùng):** mỗi ngày app hỏi Google danh sách model của key, bỏ các bản preview, thử nghiệm, chuyên ảnh hay giọng nói, rồi dùng **3 model văn bản mới nhất**. Khi Google ra model mới, app tự dùng mà không cần sửa `local.properties`.
+- **Danh sách tự chọn:** ghi tên model cách nhau bằng dấu phẩy, theo thứ tự ưu tiên, ví dụ `GEMINI_MODEL=gemini-3.8-flash,gemini-3.6-flash`. App chỉ dùng các model này và không tự cập nhật.
+- Khi model đang dùng bị giới hạn lượt gọi, app tự chuyển sang model kế tiếp. Model đó được dùng lại khi hết thời gian chờ Gemini báo. Chỉ khi cả 3 model đều bị giới hạn, màn hình mới báo lỗi và đếm ngược.
+- Google không cho biết model nào có gói miễn phí, nên app học bằng cách thử: model trả lỗi hạn mức bằng 0 hoặc không tồn tại sẽ bị bỏ qua 24 giờ, và model mới kế tiếp được đưa vào.
+- Dưới danh sách gợi ý có dòng **Gợi ý bởi model ...** cho biết model nào đã trả lời.
 
 Lưu ý:
 - Mỗi thành viên dùng key của riêng mình trong `local.properties`; tuyệt đối không dán key vào mã nguồn hay commit lên Git.

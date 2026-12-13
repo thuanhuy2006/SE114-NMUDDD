@@ -5,6 +5,7 @@ import com.se114.recipeandmealplanner.core.ai.MealSuggestionRepository
 import com.se114.recipeandmealplanner.core.ai.SuggestionErrorType
 import com.se114.recipeandmealplanner.core.ai.SuggestionException
 import com.se114.recipeandmealplanner.core.ai.SuggestionRequest
+import com.se114.recipeandmealplanner.core.ai.SuggestionResult
 import com.se114.recipeandmealplanner.core.data.fake.FakeRecipeRepository
 
 /**
@@ -12,7 +13,8 @@ import com.se114.recipeandmealplanner.core.data.fake.FakeRecipeRepository
  * Ghi lại các yêu cầu đã nhận để test kiểm tra dữ liệu ViewModel gửi đi.
  */
 class FakeMealSuggestionRepository(
-    private val suggestions: List<MealSuggestion> = defaultSuggestions()
+    private val suggestions: List<MealSuggestion> = defaultSuggestions(),
+    private val model: String = FAKE_MODEL
 ) : MealSuggestionRepository {
 
     val requests = mutableListOf<SuggestionRequest>()
@@ -23,7 +25,7 @@ class FakeMealSuggestionRepository(
     /** Lỗi cụ thể (ví dụ vượt giới hạn lượt gọi) sẽ trả về cho lần gọi kế tiếp. */
     var nextError: SuggestionException? = null
 
-    override suspend fun suggestMeals(request: SuggestionRequest): Result<List<MealSuggestion>> {
+    override suspend fun suggestMeals(request: SuggestionRequest): Result<SuggestionResult> {
         requests += request
         nextError?.let { error ->
             nextError = null
@@ -38,10 +40,12 @@ class FakeMealSuggestionRepository(
                 )
             )
         }
-        return Result.success(suggestions.take(request.maxSuggestions))
+        return Result.success(SuggestionResult(suggestions.take(request.maxSuggestions), model))
     }
 
     companion object {
+        const val FAKE_MODEL = "gemini-fake"
+
         fun defaultSuggestions(): List<MealSuggestion> {
             val teriyaki = FakeRecipeRepository.defaultSampleRecipes().first { it.idMeal == "52772" }
             return listOf(

@@ -1,11 +1,6 @@
 package com.se114.recipeandmealplanner.core.ai
 
 import com.google.gson.JsonParseException
-import com.se114.recipeandmealplanner.core.ai.dto.Candidate
-import com.se114.recipeandmealplanner.core.ai.dto.Content
-import com.se114.recipeandmealplanner.core.ai.dto.GenerateContentRequest
-import com.se114.recipeandmealplanner.core.ai.dto.GenerateContentResponse
-import com.se114.recipeandmealplanner.core.ai.dto.Part
 import com.se114.recipeandmealplanner.core.data.fake.FakeRecipeRepository
 import com.se114.recipeandmealplanner.core.model.Recipe
 import kotlinx.coroutines.test.runTest
@@ -21,28 +16,6 @@ import retrofit2.HttpException
 import retrofit2.Response
 import java.io.IOException
 import java.net.SocketTimeoutException
-
-/** Gemini API giả: trả câu trả lời cố định hoặc ném lỗi, ghi lại model/key/request đã nhận. */
-private class FakeGeminiApi(
-    var answer: String = "",
-    var error: Exception? = null
-) : GeminiApi {
-    val calls = mutableListOf<Triple<String, String, GenerateContentRequest>>()
-
-    override suspend fun generateContent(
-        model: String,
-        apiKey: String,
-        request: GenerateContentRequest
-    ): GenerateContentResponse {
-        calls += Triple(model, apiKey, request)
-        error?.let { throw it }
-        return GenerateContentResponse(
-            candidates = listOf(
-                Candidate(content = Content(parts = listOf(Part(text = answer))), finishReason = "STOP")
-            )
-        )
-    }
-}
 
 class GeminiMealSuggestionRepositoryTest {
 
@@ -89,7 +62,8 @@ class GeminiMealSuggestionRepositoryTest {
             SuggestionRequest(preference = "món gà", shoppingItems = listOf("Ức gà"))
         )
 
-        val suggestions = result.getOrThrow()
+        val suggestions = result.getOrThrow().suggestions
+        assertEquals("test-model", result.getOrThrow().model)
         assertEquals(listOf("Gà sốt teriyaki", "Món lạ"), suggestions.map { it.dishName })
         assertEquals("52772", suggestions[0].recipe?.idMeal)
         assertNull(suggestions[1].recipe)
@@ -101,12 +75,17 @@ class GeminiMealSuggestionRepositoryTest {
     }
 
     @Test
-    fun blankModel_fallsBackToDefaultModel() = runTest {
-        val api = FakeGeminiApi(answer = twoDishes)
+    fun blankModel_usesNewestModelFromGoogleList() = runTest {
+        val api = FakeGeminiApi(
+            answer = twoDishes,
+            models = listOf(textModel("gemini-3.6-flash"), textModel("gemini-4-hydrogen"))
+        )
 
-        repository(api, model = "").suggestMeals(SuggestionRequest(preference = "gà"))
+        val result = repository(api, model = "").suggestMeals(SuggestionRequest(preference = "gà"))
 
-        assertEquals(GeminiApi.DEFAULT_MODEL, api.calls.single().first)
+        assertEquals("gemini-4-hydrogen", api.calls.single().first)
+        assertEquals("gemini-4-hydrogen", result.getOrThrow().model)
+        assertEquals(1, api.listCalls)
     }
 
     @Test
@@ -116,7 +95,7 @@ class GeminiMealSuggestionRepositoryTest {
         val result = repository(FakeGeminiApi(answer = twoDishes), recipes = recipes)
             .suggestMeals(SuggestionRequest(preference = "gà"))
 
-        assertEquals(2, result.getOrThrow().size)
+        assertEquals(2, result.getOrThrow().suggestions.size)
     }
 
     @Test
@@ -124,7 +103,7 @@ class GeminiMealSuggestionRepositoryTest {
         val result = repository(FakeGeminiApi(answer = twoDishes))
             .suggestMeals(SuggestionRequest(preference = "gà", maxSuggestions = 1))
 
-        assertEquals(listOf("Gà sốt teriyaki"), result.getOrThrow().map { it.dishName })
+        assertEquals(listOf("Gà sốt teriyaki"), result.getOrThrow().suggestions.map { it.dishName })
     }
 
     @Test
@@ -247,7 +226,4 @@ class GeminiMealSuggestionRepositoryTest {
         assertNull(pickBestMatch("", list))
         assertNull(pickBestMatch("pho", emptyList()))
     }
-
-    private fun httpError(code: Int, body: String = "{}"): HttpException =
-        HttpException(Response.error<Any>(code, body.toResponseBody("application/json".toMediaType())))
 }

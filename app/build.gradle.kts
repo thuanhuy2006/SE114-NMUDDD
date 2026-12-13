@@ -37,7 +37,7 @@ android {
         buildConfigField(
             "String",
             "GEMINI_MODEL",
-            "\"${localProperty("GEMINI_MODEL", "gemini-3.5-flash-lite")}\""
+            "\"${localProperty("GEMINI_MODEL", "auto").ifEmpty { "auto" }}\""
         )
     }
 

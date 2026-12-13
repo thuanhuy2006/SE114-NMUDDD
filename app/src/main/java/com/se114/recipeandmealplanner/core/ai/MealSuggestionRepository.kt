@@ -6,5 +6,5 @@ package com.se114.recipeandmealplanner.core.ai
  * - Bản giả: `core/ai/fake/FakeMealSuggestionRepository` cho Unit Test và Compose UI Test.
  */
 interface MealSuggestionRepository {
-    suspend fun suggestMeals(request: SuggestionRequest): Result<List<MealSuggestion>>
+    suspend fun suggestMeals(request: SuggestionRequest): Result<SuggestionResult>
 }

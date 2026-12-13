@@ -38,3 +38,13 @@ data class MealSuggestion(
     val cookingMinutes: Int? = null,
     val recipe: Recipe? = null
 )
+
+/**
+ * Kết quả một lần hỏi AI.
+ *
+ * @param model tên model Gemini đã trả lời, để hiển thị cho người dùng.
+ */
+data class SuggestionResult(
+    val suggestions: List<MealSuggestion>,
+    val model: String
+)

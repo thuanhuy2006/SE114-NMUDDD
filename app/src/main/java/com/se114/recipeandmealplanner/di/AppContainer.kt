@@ -5,6 +5,7 @@ import com.se114.recipeandmealplanner.BuildConfig
 import com.se114.recipeandmealplanner.core.ai.GeminiApi
 import com.se114.recipeandmealplanner.core.ai.GeminiMealSuggestionRepository
 import com.se114.recipeandmealplanner.core.ai.MealSuggestionRepository
+import com.se114.recipeandmealplanner.core.ai.SharedPreferencesModelStateStore
 import com.se114.recipeandmealplanner.core.data.RecipeRepository
 import com.se114.recipeandmealplanner.core.data.ShoppingRepository
 import com.se114.recipeandmealplanner.core.data.real.RealRecipeRepository
@@ -47,13 +48,17 @@ class DefaultAppContainer(
         RealShoppingRepository(dao = database.shoppingItemDao())
     }
 
-    /** Gợi ý món bằng Gemini; API key và model đọc từ local.properties qua BuildConfig. */
+    /**
+     * Gợi ý món bằng Gemini; API key và model đọc từ local.properties qua BuildConfig.
+     * GEMINI_MODEL mặc định là "auto": app tự dùng các model miễn phí mới nhất.
+     */
     override val mealSuggestionRepository: MealSuggestionRepository by lazy {
         GeminiMealSuggestionRepository(
             api = GeminiApi.create(),
             apiKey = BuildConfig.GEMINI_API_KEY,
             model = BuildConfig.GEMINI_MODEL,
-            recipeRepository = recipeRepository
+            recipeRepository = recipeRepository,
+            modelStateStore = SharedPreferencesModelStateStore(context)
         )
     }
 }

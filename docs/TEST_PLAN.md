@@ -71,3 +71,6 @@
 | `TC-AI-06` | Mất mạng khi gợi ý | Tắt Wi-Fi/4G → bấm **Gợi ý món** → bật lại mạng → bấm **Thử lại** | Thẻ lỗi "Không có kết nối mạng"; khi có mạng bấm Thử lại thì nhận được gợi ý | ☐ |
 | `TC-AI-07` | Vượt giới hạn lượt gọi mỗi phút | Bấm **Gợi ý món** liên tục nhiều lần cho tới khi Gemini trả lỗi 429 | Thẻ lỗi "Đã vượt giới hạn lượt gọi"; nút đổi thành **Thử lại sau N giây** và đếm ngược, hết giờ thì nút mở lại | ☐ |
 | `TC-AI-08` | Hết lượt gọi trong ngày | Dùng key đã hết hạn mức ngày của gói miễn phí → bấm **Gợi ý món** | Thẻ lỗi "Đã hết lượt gọi miễn phí hôm nay" kèm hướng dẫn, không đếm ngược | ☐ |
+| `TC-AI-09` | Tự chọn model mới nhất | Không có dòng `GEMINI_MODEL` (hoặc `GEMINI_MODEL=auto`) → bấm **Gợi ý món** | Có gợi ý, dưới danh sách hiện dòng "Gợi ý bởi model ..." với một model Gemini văn bản mới, không phải bản preview | ☐ |
+| `TC-AI-10` | Tự đổi model khi bị giới hạn | Bấm **Gợi ý món** liên tục cho tới khi model đầu bị 429 | Vẫn nhận được gợi ý, dòng "Gợi ý bởi model ..." đổi sang model kế tiếp; chỉ khi cả 3 model bị giới hạn mới hiện thẻ lỗi đếm ngược | ☐ |
+| `TC-AI-11` | Danh sách model tự chọn | Đặt `GEMINI_MODEL=gemini-3.6-flash,gemini-3.5-flash-lite` → build lại → bấm **Gợi ý món** | Gợi ý dùng `gemini-3.6-flash`; khi model này bị giới hạn thì chuyển sang `gemini-3.5-flash-lite`, không dùng model ngoài danh sách | ☐ |

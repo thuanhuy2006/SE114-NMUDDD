@@ -84,6 +84,7 @@ fun SuggestScreen(
     val message by viewModel.message.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     val cooldownSeconds by viewModel.cooldownSeconds.collectAsStateWithLifecycle()
+    val modelUsed by viewModel.modelUsed.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val focusManager = LocalFocusManager.current
@@ -145,18 +146,23 @@ fun SuggestScreen(
                         onRetry = viewModel::retry
                     )
                 }
-                is UiState.Success -> items(
-                    items = state.data,
-                    key = { "suggestion_${it.dishName}" }
-                ) { suggestion ->
-                    SuggestionCard(
-                        suggestion = suggestion,
-                        isAddedToShopping = suggestion.dishName in addedToShopping,
-                        onRecipeClick = onRecipeClick,
-                        onAddMissingClick = {
-                            viewModel.addMissingIngredientsToShoppingList(suggestion)
-                        }
-                    )
+                is UiState.Success -> {
+                    items(
+                        items = state.data,
+                        key = { "suggestion_${it.dishName}" }
+                    ) { suggestion ->
+                        SuggestionCard(
+                            suggestion = suggestion,
+                            isAddedToShopping = suggestion.dishName in addedToShopping,
+                            onRecipeClick = onRecipeClick,
+                            onAddMissingClick = {
+                                viewModel.addMissingIngredientsToShoppingList(suggestion)
+                            }
+                        )
+                    }
+                    modelUsed?.let { model ->
+                        item(key = "model_used") { ModelUsedNote(model) }
+                    }
                 }
             }
         }
@@ -254,6 +260,18 @@ private fun SuggestionIntro() {
             .fillMaxWidth()
             .padding(vertical = 16.dp)
             .testTag("suggest_intro")
+    )
+}
+
+@Composable
+private fun ModelUsedNote(model: String) {
+    Text(
+        text = "Gợi ý bởi model $model",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("suggest_model_used")
     )
 }
 

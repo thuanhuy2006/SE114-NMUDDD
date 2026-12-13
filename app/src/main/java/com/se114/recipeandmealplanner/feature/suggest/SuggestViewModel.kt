@@ -101,6 +101,10 @@ class SuggestViewModel(
     private val _addedToShopping = MutableStateFlow<Set<String>>(emptySet())
     val addedToShopping: StateFlow<Set<String>> = _addedToShopping.asStateFlow()
 
+    /** Tên model Gemini đã trả lời lần gợi ý gần nhất. */
+    private val _modelUsed = MutableStateFlow<String?>(null)
+    val modelUsed: StateFlow<String?> = _modelUsed.asStateFlow()
+
     /** Thông báo ngắn cho Snackbar; UI gọi [onMessageShown] sau khi hiển thị. */
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
@@ -149,8 +153,10 @@ class SuggestViewModel(
             }
 
             suggestionRepository.suggestMeals(request).fold(
-                onSuccess = { suggestions ->
+                onSuccess = { result ->
+                    val suggestions = result.suggestions
                     _addedToShopping.value = emptySet()
+                    _modelUsed.value = result.model
                     _uiState.value = if (suggestions.isEmpty()) {
                         UiState.Empty("AI chưa đưa ra được món phù hợp. Hãy thử mô tả mong muốn khác.")
                     } else {
@@ -163,6 +169,7 @@ class SuggestViewModel(
     }
 
     private fun showError(error: SuggestionError) {
+        _modelUsed.value = null
         _error.value = error
         _uiState.value = UiState.Error(error.message)
         if (error.type == SuggestionErrorType.RATE_LIMITED) {
