@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,6 +7,18 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
 }
+
+// Đọc Gemini API key từ local.properties (đã nằm trong .gitignore, KHÔNG commit key lên Git).
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun localProperty(name: String, defaultValue: String = ""): String =
+    (localProperties.getProperty(name) ?: defaultValue)
+        .trim()
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
 
 android {
     namespace = "com.se114.recipeandmealplanner"
@@ -18,6 +32,13 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "GEMINI_API_KEY", "\"${localProperty("GEMINI_API_KEY")}\"")
+        buildConfigField(
+            "String",
+            "GEMINI_MODEL",
+            "\"${localProperty("GEMINI_MODEL", "auto").ifEmpty { "auto" }}\""
+        )
     }
 
     buildTypes {
@@ -41,6 +62,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

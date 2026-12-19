@@ -1,9 +1,11 @@
 package com.se114.recipeandmealplanner.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ShoppingCart
@@ -20,6 +22,9 @@ data object FavoritesRoute
 
 @Serializable
 data object ShoppingListRoute
+
+@Serializable
+data object SuggestRoute
 
 @Serializable
 data class RecipeDetailRoute(val mealId: String)
@@ -54,5 +59,12 @@ enum class TopLevelDestination(
         selectedIcon = Icons.Filled.ShoppingCart,
         unselectedIcon = Icons.Outlined.ShoppingCart,
         testTag = "nav_tab_shopping"
+    ),
+    SUGGEST(
+        route = SuggestRoute,
+        label = "Gợi ý AI",
+        selectedIcon = Icons.Filled.AutoAwesome,
+        unselectedIcon = Icons.Outlined.AutoAwesome,
+        testTag = "nav_tab_suggest"
     )
 }

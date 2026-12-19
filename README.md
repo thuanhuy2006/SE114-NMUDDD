@@ -1,6 +1,6 @@
 # Recipe & Meal Planner – SE114 (Nhóm TrioDev)
 
-Ứng dụng Android khám phá công thức nấu ăn từ **TheMealDB API**, lưu món ăn yêu thích xem offline và quản lý danh sách đi chợ bằng **Kotlin + Jetpack Compose (MVVM + Room + Retrofit)**.
+Ứng dụng Android khám phá công thức nấu ăn từ **TheMealDB API**, lưu món ăn yêu thích xem offline, quản lý danh sách đi chợ và **gợi ý món bằng AI (Gemini API của Google)** bằng **Kotlin + Jetpack Compose (MVVM + Room + Retrofit)**.
 
 ## 1. Thông tin nhóm thực hiện
 
@@ -33,7 +33,34 @@
    ```properties
    sdk.dir=C:/Users/<TEN_NGUOI_DUNG>/AppData/Local/Android/Sdk
    ```
-4. Chờ **Sync Project with Gradle Files** hoàn tất rồi bấm **Run (`app`)** trên Emulator hoặc điện thoại thật.
+4. (Tùy chọn, để dùng tab **Gợi ý AI**) Thêm Gemini API key vào `local.properties`, xem mục 2.1.
+5. Chờ **Sync Project with Gradle Files** hoàn tất rồi bấm **Run (`app`)** trên Emulator hoặc điện thoại thật.
+
+### 2.1. Cấu hình Gemini API key cho tab Gợi ý AI
+
+Tab **Gợi ý AI** gọi thẳng Gemini API của Google bằng API key, không qua dịch vụ trung gian.
+
+1. Tạo API key trong [Google AI Studio](https://aistudio.google.com/apikey).
+2. Mở file `local.properties` ở thư mục gốc (file này **không được commit**) và thêm:
+   ```properties
+   GEMINI_API_KEY=dán_key_của_bạn_vào_đây
+   # Không bắt buộc, mặc định là auto
+   # GEMINI_MODEL=auto
+   ```
+3. Bấm **Sync Project with Gradle Files** rồi build lại app. Key được đưa vào `BuildConfig.GEMINI_API_KEY` lúc build.
+
+#### Chọn model Gemini
+
+- **`auto` (mặc định, nên dùng):** mỗi ngày app hỏi Google danh sách model của key, bỏ các bản preview, thử nghiệm, chuyên ảnh hay giọng nói, rồi dùng **3 model văn bản mới nhất**. Khi Google ra model mới, app tự dùng mà không cần sửa `local.properties`.
+- **Danh sách tự chọn:** ghi tên model cách nhau bằng dấu phẩy, theo thứ tự ưu tiên, ví dụ `GEMINI_MODEL=gemini-3.8-flash,gemini-3.6-flash`. App chỉ dùng các model này và không tự cập nhật.
+- Khi model đang dùng bị giới hạn lượt gọi, app tự chuyển sang model kế tiếp. Model đó được dùng lại khi hết thời gian chờ Gemini báo. Chỉ khi cả 3 model đều bị giới hạn, màn hình mới báo lỗi và đếm ngược.
+- Google không cho biết model nào có gói miễn phí, nên app học bằng cách thử: model trả lỗi hạn mức bằng 0 hoặc không tồn tại sẽ bị bỏ qua 24 giờ, và model mới kế tiếp được đưa vào.
+- Dưới danh sách gợi ý có dòng **Gợi ý bởi model ...** cho biết model nào đã trả lời.
+
+Lưu ý:
+- Mỗi thành viên dùng key của riêng mình trong `local.properties`; tuyệt đối không dán key vào mã nguồn hay commit lên Git.
+- Key nằm trong file APK sau khi build, nên chỉ dùng key miễn phí cho đồ án, không phát hành APK công khai với key này.
+- Nếu chưa có key, app vẫn chạy bình thường; tab Gợi ý AI sẽ báo "Chưa cấu hình Gemini API key".
 
 ---
 
@@ -63,7 +90,7 @@ Chạy bằng PowerShell / Command Prompt tại thư mục gốc dự án (trên
 
 | Thành viên | Package / File phụ trách | Ghi chú |
 |---|---|---|
-| **Hồ Huy Thuận** | `navigation/`, `di/`, `core/ui/`, `core/model/`, `core/data/*.kt`, `core/domain/`, `app/src/test/`, `app/src/androidTest/`, `README.md`, `docs/` | Khung dự án, Navigation, Shared Contracts, Test & Báo cáo |
+| **Hồ Huy Thuận** | `navigation/`, `di/`, `core/ui/`, `core/model/`, `core/data/*.kt`, `core/domain/`, `core/ai/`, `feature/suggest/`, `app/src/test/`, `app/src/androidTest/`, `README.md`, `docs/` | Khung dự án, Navigation, Shared Contracts, Gợi ý món bằng AI (Gemini), Test & Báo cáo |
 | **Dương Nguyễn Phú Quý** | `core/network/`, `core/database/`, `assets/`, triển khai `RealRecipeRepository` & `RealShoppingRepository`, `feature/detail/`, `feature/favorites/` | Nối dữ liệu thật từ TheMealDB & Room, hoàn thiện Chi tiết + Yêu thích |
 | **Lê Phi Trường** | `feature/explore/`, `feature/shopping/` (`ShoppingList*`, `AddEditShoppingItem*`) | Hoàn thiện Khám phá (tìm kiếm, lọc, retry) & Shopping CRUD |
 
