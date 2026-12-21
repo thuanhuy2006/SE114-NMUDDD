@@ -13,3 +13,5 @@
 *.dex
 *.jks
 *.keystore
+
+.vs/
