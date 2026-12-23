@@ -59,6 +59,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.se114.recipeandmealplanner.core.domain.CountryCatalog
+import com.se114.recipeandmealplanner.core.domain.displayName
+import com.se114.recipeandmealplanner.core.domain.instructionSteps
 import com.se114.recipeandmealplanner.core.model.IngredientMeasure
 import com.se114.recipeandmealplanner.core.model.Recipe
 import com.se114.recipeandmealplanner.core.ui.components.EmptyState
@@ -81,6 +84,8 @@ fun RecipeDetailScreen(
     val isFavorite by viewModel.isFavorite.collectAsStateWithLifecycle()
     val selected by viewModel.selectedIngredients.collectAsStateWithLifecycle()
     val message by viewModel.addedToShoppingMessage.collectAsStateWithLifecycle()
+    val translation by viewModel.translation.collectAsStateWithLifecycle()
+    val showOriginal by viewModel.showOriginal.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(message) {
@@ -96,7 +101,7 @@ fun RecipeDetailScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = (uiState as? UiState.Success)?.data?.name ?: "Chi tiết công thức",
+                        text = (uiState as? UiState.Success)?.data?.displayName ?: "Chi tiết công thức",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -152,7 +157,11 @@ fun RecipeDetailScreen(
                 modifier = Modifier.padding(innerPadding)
             )
             is UiState.Success -> RecipeDetailContent(
-                recipe = state.data,
+                original = state.data,
+                translation = translation,
+                showOriginal = showOriginal,
+                onToggleOriginal = viewModel::toggleOriginal,
+                onRetryTranslation = viewModel::retryTranslation,
                 selectedIngredients = selected,
                 onToggleIngredient = viewModel::toggleIngredient,
                 onToggleSelectAll = viewModel::toggleSelectAllIngredients,
@@ -166,7 +175,11 @@ fun RecipeDetailScreen(
 
 @Composable
 private fun RecipeDetailContent(
-    recipe: Recipe,
+    original: Recipe,
+    translation: TranslationState,
+    showOriginal: Boolean,
+    onToggleOriginal: () -> Unit,
+    onRetryTranslation: () -> Unit,
     selectedIngredients: Set<Int>,
     onToggleIngredient: (Int) -> Unit,
     onToggleSelectAll: () -> Unit,
@@ -175,6 +188,11 @@ private fun RecipeDetailContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val vietnamese = (translation as? TranslationState.Ready)?.translation?.takeUnless { showOriginal }
+    val recipe = vietnamese?.recipe ?: original
+    // Món Việt Nam: tên Việt làm tiêu đề, tên gốc bên dưới. Món nước khác thì ngược lại.
+    val title = if (showOriginal) original.name else original.displayName
+    val subtitle = if (title != original.name) original.name else vietnamese?.nameMeaning.orEmpty()
     val steps = remember(recipe.instructions) { splitInstructions(recipe.instructions) }
     val allSelected = recipe.ingredients.isNotEmpty() &&
         selectedIngredients.size == recipe.ingredients.size
@@ -194,15 +212,31 @@ private fun RecipeDetailContent(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(text = recipe.name, style = MaterialTheme.typography.headlineSmall)
+                Text(text = title, style = MaterialTheme.typography.headlineSmall)
+                if (subtitle.isNotEmpty()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("detail_name_meaning")
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (recipe.category.isNotBlank()) {
                         AssistChip(onClick = {}, label = { Text(recipe.category) })
                     }
                     if (recipe.area.isNotBlank()) {
-                        AssistChip(onClick = {}, label = { Text(recipe.area) })
+                        AssistChip(onClick = {}, label = {
+                            Text(CountryCatalog.fromApiName(recipe.area).displayName)
+                        })
                     }
                 }
+                TranslationBar(
+                    state = translation,
+                    showOriginal = showOriginal,
+                    onToggleOriginal = onToggleOriginal,
+                    onRetry = onRetryTranslation
+                )
                 if (!recipe.youtubeUrl.isNullOrBlank()) {
                     OutlinedButton(
                         onClick = {
@@ -313,7 +347,7 @@ private fun RecipeHeaderImage(recipe: Recipe) {
         if (recipe.thumbnailUrl.isNotBlank()) {
             AsyncImage(
                 model = recipe.thumbnailUrl,
-                contentDescription = "Ảnh món ${recipe.name}",
+                contentDescription = "Ảnh món ${recipe.displayName}",
                 contentScale = ContentScale.Crop,
                 placeholder = placeholder,
                 error = placeholder,
@@ -412,18 +446,4 @@ private fun StepRow(number: Int, text: String) {
     Spacer(Modifier.height(2.dp))
 }
 
-/**
- * Tách hướng dẫn thành từng bước: mỗi dòng không rỗng là một bước; bỏ các tiêu đề
- * kiểu "STEP 1" và số thứ tự đầu dòng ("1.", "2)") vì UI đã tự đánh số.
- */
-internal fun splitInstructions(instructions: String): List<String> =
-    instructions
-        .lines()
-        .map { it.trim() }
-        .filter { it.isNotEmpty() }
-        .filterNot { STEP_HEADING.matches(it) }
-        .map { it.replaceFirst(LEADING_NUMBER, "").trim() }
-        .filter { it.isNotEmpty() }
-
-private val STEP_HEADING = Regex("""(?i)^(step\s*)?\d+[.):]?$""")
-private val LEADING_NUMBER = Regex("""^(?i)(step\s*)?\d+\s*[.):-]\s*""")
+internal fun splitInstructions(instructions: String): List<String> = instructionSteps(instructions)

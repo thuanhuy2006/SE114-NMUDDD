@@ -3,6 +3,8 @@ package com.se114.recipeandmealplanner.feature.favorites
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.se114.recipeandmealplanner.core.data.RecipeRepository
+import com.se114.recipeandmealplanner.core.domain.displayName
+import com.se114.recipeandmealplanner.core.domain.withoutAccents
 import com.se114.recipeandmealplanner.core.model.Recipe
 import com.se114.recipeandmealplanner.core.ui.state.UiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -86,6 +88,7 @@ internal fun filterFavorites(favorites: List<Recipe>, query: String): List<Recip
     if (keyword.isEmpty()) return favorites
     return favorites.filter { recipe ->
         recipe.name.contains(keyword, ignoreCase = true) ||
+            recipe.displayName.withoutAccents().contains(keyword.withoutAccents()) ||
             recipe.category.contains(keyword, ignoreCase = true) ||
             recipe.area.contains(keyword, ignoreCase = true) ||
             recipe.ingredients.any { it.name.contains(keyword, ignoreCase = true) }

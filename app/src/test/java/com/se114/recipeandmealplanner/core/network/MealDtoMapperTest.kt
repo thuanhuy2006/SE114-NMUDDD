@@ -42,6 +42,15 @@ class MealDtoMapperTest {
     }
 
     @Test
+    fun area_prefersCountryName_overAdjective() {
+        val meal = mapOf(
+            "idMeal" to "1", "strMeal" to "Phở", "strArea" to "Vietnamese", "strCountry" to "Vietnam"
+        )
+        assertEquals("Vietnam", meal.toRecipe()?.area)
+        assertEquals("Vietnamese", (meal - "strCountry").toRecipe()?.area)
+    }
+
+    @Test
     fun nullMeals_mapsToEmptyList() {
         val response = gson.fromJson("""{"meals":null}""", MealsResponse::class.java)
         assertTrue(response.toRecipes().isEmpty())

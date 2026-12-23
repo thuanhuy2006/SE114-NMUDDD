@@ -104,11 +104,18 @@ Chạy bằng PowerShell / Command Prompt tại thư mục gốc dự án (trên
 
 ---
 
-## 5. Hướng dẫn nối dữ liệu thật vào `AppContainer` (Dành cho Quý)
+## 5. Nguồn dữ liệu trong `AppContainer`
 
-Hiện tại Giai đoạn 1 đang gắn `FakeRecipeRepository` và `FakeShoppingRepository` để Trường có thể code và chạy thử UI ngay lập tức. Khi Quý hoàn thành Retrofit & Room:
+App đang dùng dữ liệu thật. `DefaultAppContainer` (`di/AppContainer.kt`) gắn các implementation sau:
 
-1. Triển khai các interface `RecipeRepository` (`core/data/RecipeRepository.kt`) và `ShoppingRepository` (`core/data/ShoppingRepository.kt`).
-2. Mở file `app/src/main/java/com/se114/recipeandmealplanner/di/AppContainer.kt`.
-3. Thay thế `FakeRecipeRepository()` và `FakeShoppingRepository()` trong `DefaultAppContainer` bằng implementation thật dùng Retrofit + Room.
-4. Giữ nguyên `FakeRecipeRepository` và `FakeShoppingRepository` trong `core/data/fake/` để bộ Unit Test & UI Test tiếp tục chạy độc lập với mạng.
+| Interface | Implementation | Nguồn dữ liệu |
+|---|---|---|
+| `RecipeRepository` | `RealRecipeRepository` | TheMealDB (Retrofit); món yêu thích lưu trong Room để xem offline |
+| `ShoppingRepository` | `RealShoppingRepository` | Room Database |
+| `MealSuggestionRepository` | `GeminiMealSuggestionRepository` | Gemini API, kèm công thức tham khảo từ TheMealDB |
+| `RecipeTranslationRepository` | `CachedRecipeTranslationRepository` | Google ML Kit dịch ngay trên máy; bản dịch lưu trong Room |
+| `CountryPreferences` | `DeviceCountryPreferences` | Quốc gia của SIM, mạng hoặc vùng của máy; lựa chọn lưu trong SharedPreferences |
+
+ML Kit không cần API key và không dùng hạn mức Gemini. Lần mở app đầu tiên cần có mạng để tải gói tiếng Việt (khoảng 30MB); gói nằm trong bộ nhớ riêng của app nên gỡ app là mất theo.
+
+`FakeRecipeRepository`, `FakeShoppingRepository` (`core/data/fake/`) và `FakeMealSuggestionRepository` (`core/ai/fake/`) chỉ dùng cho Unit Test và Compose UI Test, để test chạy độc lập với mạng. Khi thêm hàm mới vào interface, hãy cập nhật cả bản thật lẫn bản Fake.

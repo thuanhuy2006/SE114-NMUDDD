@@ -1,5 +1,10 @@
 package com.se114.recipeandmealplanner.feature
 
+import com.se114.recipeandmealplanner.feature.detail.TranslationState
+import com.se114.recipeandmealplanner.core.translation.TranslationException
+import com.se114.recipeandmealplanner.core.translation.RecipeTranslationRepository
+import com.se114.recipeandmealplanner.core.translation.RecipeTranslation
+import com.se114.recipeandmealplanner.core.model.Recipe
 import com.se114.recipeandmealplanner.MainDispatcherRule
 import com.se114.recipeandmealplanner.core.data.fake.FakeRecipeRepository
 import com.se114.recipeandmealplanner.core.data.fake.FakeShoppingRepository
@@ -96,6 +101,71 @@ class DetailAndFavoritesViewModelTest {
         advanceUntilIdle()
         assertFalse(viewModel.isFavorite.value)
         job.cancel()
+    }
+
+    private class FakeTranslations(var fail: Boolean = false) : RecipeTranslationRepository {
+        override suspend fun prepare() = Unit
+        override suspend fun translate(recipe: Recipe): Result<RecipeTranslation> =
+            if (fail) {
+                Result.failure(TranslationException("Chưa tải được bộ dịch"))
+            } else {
+                Result.success(
+                    RecipeTranslation(
+                        nameMeaning = "Nghĩa",
+                        recipe = recipe.copy(
+                            ingredients = recipe.ingredients.map { it.copy(name = "VI ${it.name}") }
+                        )
+                    )
+                )
+            }
+    }
+
+    @Test
+    fun detail_addsIngredientsInTheLanguageBeingShown() = runTest {
+        val shopping = FakeShoppingRepository(emptyList())
+        val viewModel = RecipeDetailViewModel(
+            teriyakiId, FakeRecipeRepository(), shopping, FakeTranslations()
+        )
+        advanceUntilIdle()
+        assertTrue(viewModel.translation.value is TranslationState.Ready)
+
+        viewModel.addSelectedIngredientsToShoppingList()
+        advanceUntilIdle()
+        assertTrue(shopping.observeAllItems().first().all { it.name.startsWith("VI ") })
+
+        viewModel.toggleOriginal()
+        assertTrue(viewModel.showOriginal.value)
+        viewModel.addSelectedIngredientsToShoppingList()
+        advanceUntilIdle()
+        assertTrue(shopping.observeAllItems().first().any { !it.name.startsWith("VI ") })
+    }
+
+    @Test
+    fun detail_translationFailure_keepsOriginalReadable_andCanRetry() = runTest {
+        val translations = FakeTranslations(fail = true)
+        val viewModel = RecipeDetailViewModel(
+            teriyakiId, FakeRecipeRepository(), FakeShoppingRepository(), translations
+        )
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value is UiState.Success)
+        assertEquals(TranslationState.Failed("Chưa tải được bộ dịch"), viewModel.translation.value)
+
+        translations.fail = false
+        viewModel.retryTranslation()
+        advanceUntilIdle()
+        assertTrue(viewModel.translation.value is TranslationState.Ready)
+    }
+
+    @Test
+    fun detail_favoriteKeepsTheOriginalRecipe() = runTest {
+        val repository = FakeRecipeRepository()
+        val viewModel = RecipeDetailViewModel(
+            teriyakiId, repository, FakeShoppingRepository(), FakeTranslations()
+        )
+        advanceUntilIdle()
+        viewModel.toggleFavorite()
+        advanceUntilIdle()
+        assertTrue(repository.observeFavorites().first().single().ingredients.none { it.name.startsWith("VI ") })
     }
 
     @Test

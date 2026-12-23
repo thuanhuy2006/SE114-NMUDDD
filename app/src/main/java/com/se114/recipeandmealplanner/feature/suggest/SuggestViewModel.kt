@@ -9,6 +9,7 @@ import com.se114.recipeandmealplanner.core.ai.SuggestionException
 import com.se114.recipeandmealplanner.core.ai.SuggestionRequest
 import com.se114.recipeandmealplanner.core.data.RecipeRepository
 import com.se114.recipeandmealplanner.core.data.ShoppingRepository
+import com.se114.recipeandmealplanner.core.domain.displayName
 import com.se114.recipeandmealplanner.core.model.IngredientMeasure
 import com.se114.recipeandmealplanner.core.ui.state.UiState
 import kotlinx.coroutines.Job
@@ -47,7 +48,8 @@ data class SuggestionError(
 class SuggestViewModel(
     private val suggestionRepository: MealSuggestionRepository,
     private val recipeRepository: RecipeRepository,
-    private val shoppingRepository: ShoppingRepository
+    private val shoppingRepository: ShoppingRepository,
+    private val homeCountry: String = ""
 ) : ViewModel() {
 
     private val _preference = MutableStateFlow("")
@@ -234,7 +236,7 @@ class SuggestViewModel(
 
     private suspend fun buildRequest(): SuggestionRequest {
         val favorites = if (_useFavorites.value) {
-            recipeRepository.observeFavorites().first().map { it.name }
+            recipeRepository.observeFavorites().first().map { it.displayName }
         } else {
             emptyList()
         }
@@ -246,7 +248,8 @@ class SuggestViewModel(
         return SuggestionRequest(
             preference = _preference.value.trim(),
             favoriteDishes = favorites,
-            shoppingItems = shoppingItems
+            shoppingItems = shoppingItems,
+            homeCountry = homeCountry
         )
     }
 

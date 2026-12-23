@@ -33,6 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +48,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.se114.recipeandmealplanner.core.domain.CountryCatalog
+import com.se114.recipeandmealplanner.core.domain.displayName
 import com.se114.recipeandmealplanner.core.model.Recipe
 import com.se114.recipeandmealplanner.core.ui.components.EmptyState
 import com.se114.recipeandmealplanner.core.ui.components.ErrorRetryState
@@ -68,6 +73,10 @@ fun ExploreScreen(
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val selectedCategory by viewModel.selectedCategory.collectAsStateWithLifecycle()
 
+    val countries by viewModel.countries.collectAsStateWithLifecycle()
+    val selectedCountry by viewModel.selectedCountry.collectAsStateWithLifecycle()
+    var showCountryPicker by rememberSaveable { mutableStateOf(false) }
+
     val hasActiveFilter = searchQuery.isNotBlank() || selectedCategory != ALL_CATEGORIES
 
     Scaffold(
@@ -90,6 +99,14 @@ fun ExploreScreen(
                 onClear = viewModel::onClearSearch
             )
 
+            CountryChip(
+                selected = selectedCountry,
+                onClick = {
+                    if (countries.isEmpty()) viewModel.loadCountries()
+                    showCountryPicker = true
+                }
+            )
+
             if (categories.isNotEmpty()) {
                 CategoryChips(
                     categories = categories,
@@ -109,8 +126,18 @@ fun ExploreScreen(
                     is UiState.Empty -> EmptyState(
                         title = if (hasActiveFilter) "Không tìm thấy công thức" else "Chưa có công thức",
                         subtitle = state.message,
-                        actionLabel = if (hasActiveFilter) "Xóa bộ lọc" else null,
-                        onAction = if (hasActiveFilter) viewModel::clearFilters else null
+                        actionLabel = when {
+                            hasActiveFilter -> "Xóa bộ lọc"
+                            selectedCountry != null -> "Xem tất cả quốc gia"
+                            else -> null
+                        },
+                        onAction = when {
+                            hasActiveFilter -> viewModel::clearFilters
+                            selectedCountry != null -> {
+                                { viewModel.onCountrySelected(null) }
+                            }
+                            else -> null
+                        }
                     )
 
                     is UiState.Error -> ErrorRetryState(
@@ -125,6 +152,18 @@ fun ExploreScreen(
                 }
             }
         }
+    }
+
+    if (showCountryPicker) {
+        CountryPickerSheet(
+            countries = countries,
+            selected = selectedCountry,
+            onSelect = { country ->
+                showCountryPicker = false
+                viewModel.onCountrySelected(country)
+            },
+            onDismiss = { showCountryPicker = false }
+        )
     }
 }
 
@@ -233,7 +272,7 @@ private fun RecipeCard(
     // Kết quả lọc của TheMealDB (filter.php) không có khu vực / nguyên liệu nên chỉ hiện phần có dữ liệu.
     val meta = buildList {
         if (recipe.category.isNotBlank()) add(recipe.category)
-        if (recipe.area.isNotBlank()) add(recipe.area)
+        if (recipe.area.isNotBlank()) add(CountryCatalog.fromApiName(recipe.area).displayName)
         if (recipe.ingredients.isNotEmpty()) add("${recipe.ingredients.size} nguyên liệu")
     }.joinToString(" • ")
 
@@ -267,7 +306,7 @@ private fun RecipeCard(
                     .padding(start = 12.dp)
             ) {
                 Text(
-                    text = recipe.name,
+                    text = recipe.displayName,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis

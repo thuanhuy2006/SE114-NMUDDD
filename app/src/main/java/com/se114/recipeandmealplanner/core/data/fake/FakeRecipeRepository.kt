@@ -1,6 +1,8 @@
 package com.se114.recipeandmealplanner.core.data.fake
 
 import com.se114.recipeandmealplanner.core.data.RecipeRepository
+import com.se114.recipeandmealplanner.core.domain.CountryCatalog
+import com.se114.recipeandmealplanner.core.model.Country
 import com.se114.recipeandmealplanner.core.model.IngredientMeasure
 import com.se114.recipeandmealplanner.core.model.Recipe
 import kotlinx.coroutines.flow.Flow
@@ -73,6 +75,23 @@ class FakeRecipeRepository(
         return Result.success(recipes.map { it.category }.distinct())
     }
 
+    override suspend fun getCountries(): Result<List<Country>> {
+        if (shouldFailNextRequest) {
+            shouldFailNextRequest = false
+            return Result.failure(IOException("Không thể tải danh sách quốc gia."))
+        }
+        return Result.success((AREA_OF_COUNTRY.keys + "France").map(CountryCatalog::fromApiName))
+    }
+
+    override suspend fun filterByCountry(countryApiName: String): Result<List<Recipe>> {
+        if (shouldFailNextRequest) {
+            shouldFailNextRequest = false
+            return Result.failure(IOException("Lỗi tải danh sách món theo quốc gia."))
+        }
+        val area = AREA_OF_COUNTRY[countryApiName] ?: return Result.success(emptyList())
+        return Result.success(recipes.filter { it.area == area })
+    }
+
     override suspend fun getRecipeDetail(idMeal: String): Result<Recipe> {
         if (shouldFailNextRequest) {
             shouldFailNextRequest = false
@@ -104,6 +123,12 @@ class FakeRecipeRepository(
     }
 
     companion object {
+        private val AREA_OF_COUNTRY = mapOf(
+            "Vietnam" to "Vietnamese",
+            "Japan" to "Japanese",
+            "United States" to "American"
+        )
+
         fun defaultSampleRecipes(): List<Recipe> = listOf(
             Recipe(
                 idMeal = "52772",

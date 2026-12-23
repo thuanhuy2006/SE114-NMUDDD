@@ -31,6 +31,9 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
+        // ML Kit kèm thư viện gốc cho từng loại chip; bỏ x86 32-bit (không còn máy nào dùng) cho nhẹ APK.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "GEMINI_API_KEY", "\"${localProperty("GEMINI_API_KEY")}\"")
@@ -93,6 +96,9 @@ dependencies {
 
     // Image loading
     implementation(libs.coil.compose)
+
+    // Dịch công thức sang tiếng Việt ngay trên máy (ML Kit, không dùng hạn mức Gemini)
+    implementation(libs.mlkit.translate)
 
     // Room Database (Dương Nguyễn Phú Quý - Favorites & ShoppingItem)
     implementation(libs.androidx.room.runtime)

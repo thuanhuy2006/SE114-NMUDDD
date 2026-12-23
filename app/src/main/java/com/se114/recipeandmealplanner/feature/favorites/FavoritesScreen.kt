@@ -45,6 +45,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.se114.recipeandmealplanner.core.domain.CountryCatalog
+import com.se114.recipeandmealplanner.core.domain.displayName
 import com.se114.recipeandmealplanner.core.model.Recipe
 import com.se114.recipeandmealplanner.core.ui.components.EmptyState
 import com.se114.recipeandmealplanner.core.ui.components.ErrorRetryState
@@ -99,7 +101,7 @@ fun FavoritesScreen(
                     scope.launch {
                         snackbarHostState.currentSnackbarData?.dismiss()
                         val result = snackbarHostState.showSnackbar(
-                            message = "Đã bỏ lưu \"${recipe.name}\".",
+                            message = "Đã bỏ lưu \"${recipe.displayName}\".",
                             actionLabel = "Hoàn tác"
                         )
                         if (result == SnackbarResult.ActionPerformed) {
@@ -202,7 +204,7 @@ private fun FavoriteRecipeCard(
             ) {
                 AsyncImage(
                     model = recipe.thumbnailUrl.ifBlank { null },
-                    contentDescription = "Ảnh món ${recipe.name}",
+                    contentDescription = "Ảnh món ${recipe.displayName}",
                     contentScale = ContentScale.Crop,
                     placeholder = placeholder,
                     error = placeholder,
@@ -212,12 +214,15 @@ private fun FavoriteRecipeCard(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = recipe.name,
+                    text = recipe.displayName,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                val subtitle = listOf(recipe.category, recipe.area)
+                val subtitle = listOf(
+                    recipe.category,
+                    CountryCatalog.fromApiName(recipe.area).displayName
+                )
                     .filter { it.isNotBlank() }
                     .joinToString(" • ")
                 if (subtitle.isNotEmpty()) {
