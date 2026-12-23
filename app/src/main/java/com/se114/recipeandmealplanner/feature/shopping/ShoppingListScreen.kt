@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Delete
@@ -37,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +50,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.se114.recipeandmealplanner.core.domain.formatQuantity
 import com.se114.recipeandmealplanner.core.model.ShoppingItem
 import com.se114.recipeandmealplanner.core.ui.components.EmptyState
 import com.se114.recipeandmealplanner.core.ui.components.ErrorRetryState
@@ -263,7 +266,28 @@ private fun ShoppingItemList(
     onDeleteClick: (ShoppingItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val listState = rememberLazyListState()
+    // Lưu qua cả lúc sang màn hình Thêm mục rồi quay lại, để nhận ra mục vừa thêm.
+    var newestId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var shownItems by remember { mutableStateOf(items) }
+
+    // LazyColumn mặc định bám theo mục đang đứng đầu màn hình: mục mới thêm bị đẩy khuất lên trên,
+    // còn đánh dấu mục đầu thì danh sách nhảy theo nó xuống cuối. Vì vậy tự đặt lại vị trí cuộn.
+    SideEffect {
+        if (hasNewerItem(newestId, items)) {
+            listState.requestScrollToItem(0)
+        } else if (items != shownItems) {
+            listState.requestScrollToItem(
+                index = listState.firstVisibleItemIndex,
+                scrollOffset = listState.firstVisibleItemScrollOffset
+            )
+        }
+        newestId = items.maxOfOrNull { it.id }
+        shownItems = items
+    }
+
     LazyColumn(
+        state = listState,
         modifier = modifier
             .fillMaxSize()
             .testTag("shopping_list"),
@@ -366,6 +390,3 @@ private fun ShoppingItemCard(
         }
     }
 }
-
-private fun formatQuantity(value: Double): String =
-    if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()

@@ -1,5 +1,7 @@
 package com.se114.recipeandmealplanner.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -50,6 +52,9 @@ fun AppNavGraph(
 
     Scaffold(
         modifier = modifier,
+        // Mỗi màn hình có Scaffold + TopAppBar riêng và tự chừa thanh trạng thái; nếu chừa thêm ở
+        // đây thì phần đầu màn hình bị đệm hai lần.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar) {
                 BottomNavBar(
@@ -70,7 +75,9 @@ fun AppNavGraph(
         NavHost(
             navController = navController,
             startDestination = ExploreRoute,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         ) {
             composable<ExploreRoute> {
                 val viewModel: ExploreViewModel = viewModel(

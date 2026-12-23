@@ -1,6 +1,7 @@
 package com.se114.recipeandmealplanner.core.data.fake
 
 import com.se114.recipeandmealplanner.core.data.ShoppingRepository
+import com.se114.recipeandmealplanner.core.domain.parseMeasure
 import com.se114.recipeandmealplanner.core.model.IngredientMeasure
 import com.se114.recipeandmealplanner.core.model.ShoppingItem
 import kotlinx.coroutines.flow.Flow
@@ -53,14 +54,15 @@ class FakeShoppingRepository(
             val cleanName = ingredient.name.trim()
             if (cleanName.isNotEmpty()) {
                 val assignedId = nextId++
+                val measure = parseMeasure(ingredient.measure)
                 current.add(
                     0,
                     ShoppingItem(
                         id = assignedId,
                         name = cleanName,
-                        quantity = 1.0,
-                        unit = ingredient.measure.trim(),
-                        note = "",
+                        quantity = measure.quantity,
+                        unit = measure.unit,
+                        note = measure.note,
                         recipeName = recipeName,
                         isChecked = false
                     )

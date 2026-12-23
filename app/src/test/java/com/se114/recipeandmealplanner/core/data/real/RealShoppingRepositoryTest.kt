@@ -38,8 +38,27 @@ class RealShoppingRepositoryTest {
 
         val items = repository.observeAllItems().first()
         assertEquals(listOf("Noodles", "Beef"), items.map { it.name })
-        assertEquals("200g", items.last().unit)
+        assertEquals(200.0, items.last().quantity, 0.0)
+        assertEquals("g", items.last().unit)
         assertTrue(items.all { it.recipeName == "Pho" && !it.isChecked })
+    }
+
+    @Test
+    fun addItemsFromRecipe_usesMeasureAsQuantity() = runTest {
+        repository.addItemsFromRecipe(
+            recipeName = "Flan",
+            ingredients = listOf(
+                IngredientMeasure("Egg", "2"),
+                IngredientMeasure("Cream", "3/4 cup"),
+                IngredientMeasure("Dulce de leche", "To taste")
+            )
+        )
+
+        val (dulce, cream, egg) = repository.observeAllItems().first()
+        assertEquals(2.0 to "", egg.quantity to egg.unit)
+        assertEquals(0.75 to "cup", cream.quantity to cream.unit)
+        assertEquals("To taste", dulce.note)
+        assertEquals("", dulce.unit)
     }
 
     @Test

@@ -5,6 +5,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.IOException
+import java.net.SocketTimeoutException
 
 /** Tự đổi model khi model đang dùng bị giới hạn hoặc không miễn phí. */
 class GeminiModelFallbackTest {
@@ -110,6 +111,27 @@ class GeminiModelFallbackTest {
         }
 
         assertEquals("gemini-3.8-flash", repository(api).suggestMeals(request).getOrThrow().model)
+    }
+
+    @Test
+    fun timedOutModel_triesNextModel() = runTest {
+        val api = FakeGeminiApi(answer = answer, models = googleModels.drop(1)).apply {
+            errorsByModel["gemini-4-hydrogen"] = SocketTimeoutException("slow")
+        }
+
+        assertEquals("gemini-3.8-flash", repository(api).suggestMeals(request).getOrThrow().model)
+    }
+
+    @Test
+    fun twoTimeouts_stopSoUserDoesNotWaitForever() = runTest {
+        val api = FakeGeminiApi(answer = answer, models = googleModels).apply {
+            error = SocketTimeoutException("slow")
+        }
+
+        val error = repository(api).suggestMeals(request).exceptionOrNull() as SuggestionException
+
+        assertEquals(SuggestionErrorType.TIMEOUT, error.type)
+        assertEquals(listOf("gemini-4-carbon", "gemini-4-hydrogen"), calledModels(api))
     }
 
     @Test
