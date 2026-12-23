@@ -2,10 +2,12 @@ package com.se114.recipeandmealplanner.navigation
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ShoppingCart
@@ -19,6 +21,9 @@ data object ExploreRoute
 
 @Serializable
 data object FavoritesRoute
+
+@Serializable
+data object MealPlanRoute
 
 @Serializable
 data object ShoppingListRoute
@@ -52,6 +57,13 @@ enum class TopLevelDestination(
         selectedIcon = Icons.Filled.Favorite,
         unselectedIcon = Icons.Outlined.FavoriteBorder,
         testTag = "nav_tab_favorites"
+    ),
+    PLAN(
+        route = MealPlanRoute,
+        label = "Kế hoạch",
+        selectedIcon = Icons.Filled.CalendarMonth,
+        unselectedIcon = Icons.Outlined.CalendarMonth,
+        testTag = "nav_tab_plan"
     ),
     SHOPPING(
         route = ShoppingListRoute,

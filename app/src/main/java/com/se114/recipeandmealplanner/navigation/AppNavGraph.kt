@@ -24,6 +24,8 @@ import com.se114.recipeandmealplanner.feature.explore.ExploreScreen
 import com.se114.recipeandmealplanner.feature.explore.ExploreViewModel
 import com.se114.recipeandmealplanner.feature.favorites.FavoritesScreen
 import com.se114.recipeandmealplanner.feature.favorites.FavoritesViewModel
+import com.se114.recipeandmealplanner.feature.plan.MealPlanScreen
+import com.se114.recipeandmealplanner.feature.plan.MealPlanViewModel
 import com.se114.recipeandmealplanner.feature.shopping.AddEditShoppingItemScreen
 import com.se114.recipeandmealplanner.feature.shopping.AddEditShoppingItemViewModel
 import com.se114.recipeandmealplanner.feature.shopping.ShoppingListScreen
@@ -32,8 +34,8 @@ import com.se114.recipeandmealplanner.feature.suggest.SuggestScreen
 import com.se114.recipeandmealplanner.feature.suggest.SuggestViewModel
 
 /**
- * Biểu đồ điều hướng Type-Safe Compose cho toàn bộ 6 màn hình.
- * Tự động hiển thị Bottom Navigation Bar ở 4 tab chính và ẩn ở 2 màn hình con.
+ * Biểu đồ điều hướng Type-Safe Compose cho toàn bộ 7 màn hình.
+ * Tự động hiển thị Bottom Navigation Bar ở 5 tab chính và ẩn ở 2 màn hình con.
  */
 @Composable
 fun AppNavGraph(
@@ -96,6 +98,18 @@ fun AppNavGraph(
                     factory = AppViewModelProvider.favoritesFactory(appContainer)
                 )
                 FavoritesScreen(
+                    viewModel = viewModel,
+                    onRecipeClick = { mealId ->
+                        navController.navigate(RecipeDetailRoute(mealId = mealId))
+                    }
+                )
+            }
+
+            composable<MealPlanRoute> {
+                val viewModel: MealPlanViewModel = viewModel(
+                    factory = AppViewModelProvider.mealPlanFactory(appContainer)
+                )
+                MealPlanScreen(
                     viewModel = viewModel,
                     onRecipeClick = { mealId ->
                         navController.navigate(RecipeDetailRoute(mealId = mealId))

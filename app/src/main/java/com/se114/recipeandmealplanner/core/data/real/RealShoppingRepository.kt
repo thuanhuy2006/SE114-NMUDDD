@@ -54,6 +54,16 @@ class RealShoppingRepository(
         if (entities.isNotEmpty()) dao.insertAll(entities)
     }
 
+    override suspend fun replacePlanItems(planLabel: String, items: List<ShoppingItem>) {
+        // Đi chợ hiện mục thêm sau cùng trước, nên thêm ngược để giữ thứ tự của danh sách.
+        dao.replaceUncheckedOf(
+            recipeName = planLabel,
+            entities = items.asReversed().map {
+                it.copy(id = 0L, recipeName = planLabel, isChecked = false).toEntity()
+            }
+        )
+    }
+
     override suspend fun toggleChecked(id: Long, isChecked: Boolean) {
         dao.updateChecked(id, isChecked)
     }

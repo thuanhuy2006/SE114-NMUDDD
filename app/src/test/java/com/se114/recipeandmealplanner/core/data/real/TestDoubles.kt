@@ -1,8 +1,10 @@
 package com.se114.recipeandmealplanner.core.data.real
 
 import com.se114.recipeandmealplanner.core.database.dao.FavoriteRecipeDao
+import com.se114.recipeandmealplanner.core.database.dao.PlannedMealDao
 import com.se114.recipeandmealplanner.core.database.dao.ShoppingItemDao
 import com.se114.recipeandmealplanner.core.database.entity.FavoriteRecipeEntity
+import com.se114.recipeandmealplanner.core.database.entity.PlannedMealEntity
 import com.se114.recipeandmealplanner.core.database.entity.ShoppingItemEntity
 import com.se114.recipeandmealplanner.core.network.TheMealDbApi
 import com.se114.recipeandmealplanner.core.network.dto.MealsResponse
@@ -140,5 +142,42 @@ class InMemoryShoppingItemDao : ShoppingItemDao {
 
     override suspend fun deleteChecked() {
         rows.value = rows.value.filterValues { !it.isChecked }
+    }
+
+    override suspend fun deleteUncheckedOf(recipeName: String) {
+        rows.value = rows.value.filterValues { it.isChecked || it.recipeName != recipeName }
+    }
+}
+
+/** DAO Kế hoạch trong bộ nhớ, giữ ràng buộc "mỗi bữa một món chỉ có một lần" như chỉ mục của Room. */
+class InMemoryPlannedMealDao : PlannedMealDao {
+    private val rows = MutableStateFlow<List<PlannedMealEntity>>(emptyList())
+    private var nextId = 1L
+
+    override fun observeBetween(from: Long, to: Long): Flow<List<PlannedMealEntity>> = rows.map { all ->
+        all.filter { it.epochDay in from..to }.sortedWith(compareBy({ it.epochDay }, { it.id }))
+    }
+
+    override suspend fun getByMealId(idMeal: String): PlannedMealEntity? =
+        rows.value.lastOrNull { it.recipe.idMeal == idMeal }
+
+    override suspend fun insert(entity: PlannedMealEntity): Long {
+        val isTaken = rows.value.any {
+            it.id == entity.id || (it.epochDay == entity.epochDay && it.slot == entity.slot &&
+                it.recipe.idMeal == entity.recipe.idMeal)
+        }
+        if (isTaken) return -1L
+        val id = if (entity.id > 0L) entity.id else nextId
+        nextId = maxOf(nextId, id + 1)
+        rows.value += entity.copy(id = id)
+        return id
+    }
+
+    override suspend fun updatePortion(id: Long, portion: Double) {
+        rows.value = rows.value.map { if (it.id == id) it.copy(portion = portion) else it }
+    }
+
+    override suspend fun deleteById(id: Long) {
+        rows.value = rows.value.filterNot { it.id == id }
     }
 }

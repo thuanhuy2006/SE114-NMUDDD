@@ -1,6 +1,6 @@
 # Recipe & Meal Planner – SE114 (Nhóm TrioDev)
 
-Ứng dụng Android khám phá công thức nấu ăn từ **TheMealDB API**, lưu món ăn yêu thích xem offline, quản lý danh sách đi chợ và **gợi ý món bằng AI (Gemini API của Google)** bằng **Kotlin + Jetpack Compose (MVVM + Room + Retrofit)**.
+Ứng dụng Android khám phá công thức nấu ăn từ **TheMealDB API**, lưu món ăn yêu thích xem offline, lên **kế hoạch bữa ăn theo tuần**, quản lý danh sách đi chợ và **gợi ý món bằng AI (Gemini API của Google)** bằng **Kotlin + Jetpack Compose (MVVM + Room + Retrofit)**.
 
 ## 1. Thông tin nhóm thực hiện
 
@@ -90,7 +90,7 @@ Chạy bằng PowerShell / Command Prompt tại thư mục gốc dự án (trên
 
 | Thành viên | Package / File phụ trách | Ghi chú |
 |---|---|---|
-| **Hồ Huy Thuận** | `navigation/`, `di/`, `core/ui/`, `core/model/`, `core/data/*.kt`, `core/domain/`, `core/ai/`, `feature/suggest/`, `app/src/test/`, `app/src/androidTest/`, `README.md`, `docs/` | Khung dự án, Navigation, Shared Contracts, Gợi ý món bằng AI (Gemini), Test & Báo cáo |
+| **Hồ Huy Thuận** | `navigation/`, `di/`, `core/ui/`, `core/model/`, `core/data/*.kt`, `core/domain/`, `core/ai/`, `feature/suggest/`, `feature/plan/`, `app/src/test/`, `app/src/androidTest/`, `README.md`, `docs/` | Khung dự án, Navigation, Shared Contracts, Gợi ý món bằng AI (Gemini), Test & Báo cáo |
 | **Dương Nguyễn Phú Quý** | `core/network/`, `core/database/`, `assets/`, triển khai `RealRecipeRepository` & `RealShoppingRepository`, `feature/detail/`, `feature/favorites/` | Nối dữ liệu thật từ TheMealDB & Room, hoàn thiện Chi tiết + Yêu thích |
 | **Lê Phi Trường** | `feature/explore/`, `feature/shopping/` (`ShoppingList*`, `AddEditShoppingItem*`) | Hoàn thiện Khám phá (tìm kiếm, lọc, retry) & Shopping CRUD |
 
@@ -112,10 +112,11 @@ App đang dùng dữ liệu thật. `DefaultAppContainer` (`di/AppContainer.kt`)
 |---|---|---|
 | `RecipeRepository` | `RealRecipeRepository` | TheMealDB (Retrofit); món yêu thích lưu trong Room để xem offline |
 | `ShoppingRepository` | `RealShoppingRepository` | Room Database |
+| `MealPlanRepository` | `RealMealPlanRepository` | Room Database; kèm bản sao công thức nên xem được khi mất mạng |
 | `MealSuggestionRepository` | `GeminiMealSuggestionRepository` | Gemini API, kèm công thức tham khảo từ TheMealDB |
 | `RecipeTranslationRepository` | `CachedRecipeTranslationRepository` | Google ML Kit dịch ngay trên máy; bản dịch lưu trong Room |
 | `CountryPreferences` | `DeviceCountryPreferences` | Quốc gia của SIM, mạng hoặc vùng của máy; lựa chọn lưu trong SharedPreferences |
 
 ML Kit không cần API key và không dùng hạn mức Gemini. Lần mở app đầu tiên cần có mạng để tải gói tiếng Việt (khoảng 30MB); gói nằm trong bộ nhớ riêng của app nên gỡ app là mất theo.
 
-`FakeRecipeRepository`, `FakeShoppingRepository` (`core/data/fake/`) và `FakeMealSuggestionRepository` (`core/ai/fake/`) chỉ dùng cho Unit Test và Compose UI Test, để test chạy độc lập với mạng. Khi thêm hàm mới vào interface, hãy cập nhật cả bản thật lẫn bản Fake.
+`FakeRecipeRepository`, `FakeShoppingRepository`, `FakeMealPlanRepository` (`core/data/fake/`) và `FakeMealSuggestionRepository` (`core/ai/fake/`) chỉ dùng cho Unit Test và Compose UI Test, để test chạy độc lập với mạng. Khi thêm hàm mới vào interface, hãy cập nhật cả bản thật lẫn bản Fake.

@@ -15,8 +15,10 @@ import com.se114.recipeandmealplanner.core.ai.MealSuggestionRepository
 import com.se114.recipeandmealplanner.core.ai.fake.FakeMealSuggestionRepository
 import com.se114.recipeandmealplanner.core.data.CountryPreferences
 import com.se114.recipeandmealplanner.core.data.InMemoryCountryPreferences
+import com.se114.recipeandmealplanner.core.data.MealPlanRepository
 import com.se114.recipeandmealplanner.core.data.RecipeRepository
 import com.se114.recipeandmealplanner.core.data.ShoppingRepository
+import com.se114.recipeandmealplanner.core.data.fake.FakeMealPlanRepository
 import com.se114.recipeandmealplanner.core.data.fake.FakeRecipeRepository
 import com.se114.recipeandmealplanner.core.data.fake.FakeShoppingRepository
 import com.se114.recipeandmealplanner.core.model.Recipe
@@ -47,6 +49,7 @@ class AppNavGraphTest {
         fakeContainer = object : AppContainer {
             override val recipeRepository: RecipeRepository = FakeRecipeRepository()
             override val shoppingRepository: ShoppingRepository = FakeShoppingRepository()
+            override val mealPlanRepository: MealPlanRepository = FakeMealPlanRepository()
             override val mealSuggestionRepository: MealSuggestionRepository =
                 FakeMealSuggestionRepository()
             override val countryPreferences: CountryPreferences = InMemoryCountryPreferences()
@@ -72,6 +75,7 @@ class AppNavGraphTest {
         composeRule.onNodeWithTag("bottom_nav_bar").assertIsDisplayed()
         composeRule.onNodeWithTag("nav_tab_explore").assertIsDisplayed()
         composeRule.onNodeWithTag("nav_tab_favorites").assertIsDisplayed()
+        composeRule.onNodeWithTag("nav_tab_plan").assertIsDisplayed()
         composeRule.onNodeWithTag("nav_tab_shopping").assertIsDisplayed()
         composeRule.onNodeWithTag("nav_tab_suggest").assertIsDisplayed()
         assertTrue(navController.currentDestination?.hasRoute<ExploreRoute>() == true)
@@ -116,6 +120,19 @@ class AppNavGraphTest {
         composeRule.onNodeWithTag("add_edit_back_button").performClick()
         assertTrue(navController.currentDestination?.hasRoute<ShoppingListRoute>() == true)
         composeRule.onNodeWithTag("bottom_nav_bar").assertIsDisplayed()
+    }
+
+    @Test
+    fun addingADishFromDetail_showsItInThePlan() {
+        composeRule.onNodeWithTag("explore_recipe_card_52772").performClick()
+        composeRule.onNodeWithTag("detail_plan_button").performClick()
+        composeRule.onNodeWithTag("add_plan_confirm").performClick()
+        composeRule.onNodeWithTag("detail_back_button").performClick()
+
+        composeRule.onNodeWithTag("nav_tab_plan").performClick()
+        assertTrue(navController.currentDestination?.hasRoute<MealPlanRoute>() == true)
+        composeRule.onNodeWithText("Gà Teriyaki Sốt Mật Ong").assertIsDisplayed()
+        composeRule.onNodeWithTag("plan_shopping_button").assertIsDisplayed()
     }
 
     @Test

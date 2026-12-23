@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.se114.recipeandmealplanner.feature.detail.RecipeDetailViewModel
 import com.se114.recipeandmealplanner.feature.explore.ExploreViewModel
 import com.se114.recipeandmealplanner.feature.favorites.FavoritesViewModel
+import com.se114.recipeandmealplanner.feature.plan.MealPlanViewModel
 import com.se114.recipeandmealplanner.feature.shopping.AddEditShoppingItemViewModel
 import com.se114.recipeandmealplanner.feature.shopping.ShoppingListViewModel
 import com.se114.recipeandmealplanner.feature.suggest.SuggestViewModel
@@ -27,6 +28,18 @@ object AppViewModelProvider {
     fun favoritesFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
         initializer {
             FavoritesViewModel(recipeRepository = container.recipeRepository)
+        }
+    }
+
+    fun mealPlanFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            MealPlanViewModel(
+                mealPlanRepository = container.mealPlanRepository,
+                recipeRepository = container.recipeRepository,
+                shoppingRepository = container.shoppingRepository,
+                translationRepository = container.recipeTranslationRepository,
+                homeCountry = container.countryPreferences.home
+            )
         }
     }
 
@@ -56,7 +69,8 @@ object AppViewModelProvider {
                 mealId = mealId,
                 recipeRepository = container.recipeRepository,
                 shoppingRepository = container.shoppingRepository,
-                translationRepository = container.recipeTranslationRepository
+                translationRepository = container.recipeTranslationRepository,
+                mealPlanRepository = container.mealPlanRepository
             )
         }
     }

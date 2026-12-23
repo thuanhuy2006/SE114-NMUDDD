@@ -2,9 +2,13 @@ package com.se114.recipeandmealplanner.feature.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.se114.recipeandmealplanner.core.data.MealPlanRepository
 import com.se114.recipeandmealplanner.core.data.RecipeRepository
 import com.se114.recipeandmealplanner.core.data.ShoppingRepository
+import com.se114.recipeandmealplanner.core.domain.dayMonth
 import com.se114.recipeandmealplanner.core.domain.displayName
+import com.se114.recipeandmealplanner.core.domain.weekdayName
+import com.se114.recipeandmealplanner.core.model.MealSlot
 import com.se114.recipeandmealplanner.core.model.Recipe
 import com.se114.recipeandmealplanner.core.translation.RecipeTranslation
 import com.se114.recipeandmealplanner.core.translation.RecipeTranslationRepository
@@ -16,6 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import kotlin.coroutines.cancellation.CancellationException
 
 /** Trạng thái bản tiếng Việt của món đang xem. */
 sealed interface TranslationState {
@@ -37,7 +43,8 @@ class RecipeDetailViewModel(
     private val mealId: String,
     private val recipeRepository: RecipeRepository,
     private val shoppingRepository: ShoppingRepository,
-    private val translationRepository: RecipeTranslationRepository? = null
+    private val translationRepository: RecipeTranslationRepository? = null,
+    private val mealPlanRepository: MealPlanRepository? = null
 ) : ViewModel() {
 
     private val _translation = MutableStateFlow<TranslationState>(TranslationState.None)
@@ -162,6 +169,26 @@ class RecipeDetailViewModel(
                     "Đã thêm ${chosen.size} nguyên liệu vào danh sách đi chợ."
             } finally {
                 isAddingToShopping = false
+            }
+        }
+    }
+
+    /** Xếp món vào lịch. Lưu công thức gốc; tên và nguyên liệu tiếng Việt lấy theo bản dịch khi cần. */
+    fun addToPlan(date: LocalDate, slot: MealSlot) {
+        val recipe = currentRecipe() ?: return
+        val repository = mealPlanRepository ?: return
+        viewModelScope.launch {
+            val meal = "bữa ${slot.label.lowercase()} ${date.weekdayName()}, ${date.dayMonth()}"
+            _addedToShoppingMessage.value = try {
+                if (repository.addMeal(date, slot, recipe)) {
+                    "Đã thêm \"${recipe.displayName}\" vào $meal."
+                } else {
+                    "Món này đã có trong $meal."
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                "Không thể thêm vào kế hoạch. Vui lòng thử lại."
             }
         }
     }

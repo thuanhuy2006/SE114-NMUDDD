@@ -2,6 +2,7 @@ package com.se114.recipeandmealplanner.core.data.real
 
 import com.se114.recipeandmealplanner.core.data.RecipeRepository
 import com.se114.recipeandmealplanner.core.database.dao.FavoriteRecipeDao
+import com.se114.recipeandmealplanner.core.database.dao.PlannedMealDao
 import com.se114.recipeandmealplanner.core.database.entity.toFavoriteEntity
 import com.se114.recipeandmealplanner.core.database.entity.toRecipe
 import com.se114.recipeandmealplanner.core.domain.CountryCatalog
@@ -30,7 +31,8 @@ import kotlin.coroutines.cancellation.CancellationException
 class RealRecipeRepository(
     private val api: TheMealDbApi,
     private val favoriteDao: FavoriteRecipeDao,
-    private val clock: () -> Long = System::currentTimeMillis
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val plannedMealDao: PlannedMealDao? = null
 ) : RecipeRepository {
 
     /**
@@ -92,7 +94,7 @@ class RealRecipeRepository(
         }
 
     /**
-     * Lấy chi tiết từ API; nếu mất mạng nhưng món đã được lưu Yêu thích thì trả về bản offline.
+     * Lấy chi tiết từ API; nếu mất mạng nhưng món đã lưu Yêu thích hoặc nằm trong Kế hoạch thì trả về bản offline.
      */
     override suspend fun getRecipeDetail(idMeal: String): Result<Recipe> {
         val remote = safeApiCall {
@@ -103,6 +105,7 @@ class RealRecipeRepository(
 
         val offline = try {
             favoriteDao.getById(idMeal)?.toRecipe()
+                ?: plannedMealDao?.getByMealId(idMeal)?.recipe
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
