@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.se114.recipeandmealplanner.core.data.ShoppingRepository
 import com.se114.recipeandmealplanner.core.domain.ShoppingItemValidator
+import com.se114.recipeandmealplanner.core.domain.formatQuantity
 import com.se114.recipeandmealplanner.core.model.ShoppingItem
 import com.se114.recipeandmealplanner.navigation.NEW_SHOPPING_ITEM_ID
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,11 +78,7 @@ class AddEditShoppingItemViewModel(
                     isEditMode = true,
                     isLoading = false,
                     name = existing.name,
-                    quantity = if (existing.quantity % 1.0 == 0.0) {
-                        existing.quantity.toInt().toString()
-                    } else {
-                        existing.quantity.toString()
-                    },
+                    quantity = formatQuantity(existing.quantity),
                     unit = existing.unit,
                     note = existing.note,
                     recipeName = existing.recipeName,

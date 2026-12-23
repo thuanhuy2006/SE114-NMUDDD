@@ -5,6 +5,7 @@ import com.se114.recipeandmealplanner.core.database.dao.ShoppingItemDao
 import com.se114.recipeandmealplanner.core.database.entity.ShoppingItemEntity
 import com.se114.recipeandmealplanner.core.database.entity.toEntity
 import com.se114.recipeandmealplanner.core.database.entity.toModel
+import com.se114.recipeandmealplanner.core.domain.parseMeasure
 import com.se114.recipeandmealplanner.core.model.IngredientMeasure
 import com.se114.recipeandmealplanner.core.model.ShoppingItem
 import kotlinx.coroutines.flow.Flow
@@ -40,11 +41,12 @@ class RealShoppingRepository(
         val entities = ingredients
             .filter { it.name.isNotBlank() }
             .map { ingredient ->
+                val measure = parseMeasure(ingredient.measure)
                 ShoppingItemEntity(
                     name = ingredient.name.trim(),
-                    quantity = 1.0,
-                    unit = ingredient.measure.trim(),
-                    note = "",
+                    quantity = measure.quantity,
+                    unit = measure.unit,
+                    note = measure.note,
                     recipeName = recipeName,
                     isChecked = false
                 )
