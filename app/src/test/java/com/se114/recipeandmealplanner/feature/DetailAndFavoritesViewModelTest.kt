@@ -4,8 +4,10 @@ import com.se114.recipeandmealplanner.feature.detail.TranslationState
 import com.se114.recipeandmealplanner.core.translation.TranslationException
 import com.se114.recipeandmealplanner.core.translation.RecipeTranslationRepository
 import com.se114.recipeandmealplanner.core.translation.RecipeTranslation
+import com.se114.recipeandmealplanner.core.model.MealSlot
 import com.se114.recipeandmealplanner.core.model.Recipe
 import com.se114.recipeandmealplanner.MainDispatcherRule
+import com.se114.recipeandmealplanner.core.data.fake.FakeMealPlanRepository
 import com.se114.recipeandmealplanner.core.data.fake.FakeRecipeRepository
 import com.se114.recipeandmealplanner.core.data.fake.FakeShoppingRepository
 import com.se114.recipeandmealplanner.core.ui.state.UiState
@@ -24,6 +26,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DetailAndFavoritesViewModelTest {
@@ -101,6 +104,26 @@ class DetailAndFavoritesViewModelTest {
         advanceUntilIdle()
         assertFalse(viewModel.isFavorite.value)
         job.cancel()
+    }
+
+    @Test
+    fun detail_addsTheOriginalRecipeToThePlan_onlyOncePerMeal() = runTest {
+        val plan = FakeMealPlanRepository()
+        val viewModel = RecipeDetailViewModel(
+            teriyakiId, FakeRecipeRepository(), FakeShoppingRepository(), FakeTranslations(), plan
+        )
+        advanceUntilIdle()
+        val date = LocalDate.of(2026, 12, 23)
+
+        viewModel.addToPlan(date, MealSlot.DINNER)
+        advanceUntilIdle()
+        assertTrue(viewModel.addedToShoppingMessage.value!!.contains("bữa tối Thứ Tư, 23/12"))
+        viewModel.addToPlan(date, MealSlot.DINNER)
+        advanceUntilIdle()
+        assertTrue(viewModel.addedToShoppingMessage.value!!.contains("đã có"))
+
+        val meal = plan.observeMeals(date, date).first().single()
+        assertEquals("Ức gà", meal.recipe.ingredients.first().name)
     }
 
     private class FakeTranslations(var fail: Boolean = false) : RecipeTranslationRepository {

@@ -72,6 +72,14 @@ class FakeShoppingRepository(
         itemsFlow.value = current
     }
 
+    override suspend fun replacePlanItems(planLabel: String, items: List<ShoppingItem>) {
+        val kept = itemsFlow.value.filterNot { it.recipeName == planLabel && !it.isChecked }
+        val added = items.asReversed()
+            .map { it.copy(id = nextId++, recipeName = planLabel, isChecked = false) }
+            .asReversed()
+        itemsFlow.value = added + kept
+    }
+
     override suspend fun toggleChecked(id: Long, isChecked: Boolean) {
         itemsFlow.value = itemsFlow.value.map { item ->
             if (item.id == id) item.copy(isChecked = isChecked) else item

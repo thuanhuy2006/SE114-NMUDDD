@@ -3,6 +3,7 @@ package com.se114.recipeandmealplanner.core.database.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.se114.recipeandmealplanner.core.database.entity.ShoppingItemEntity
 import kotlinx.coroutines.flow.Flow
@@ -35,4 +36,14 @@ interface ShoppingItemDao {
 
     @Query("DELETE FROM shopping_items WHERE isChecked = 1")
     suspend fun deleteChecked()
+
+    @Query("DELETE FROM shopping_items WHERE recipeName = :recipeName AND isChecked = 0")
+    suspend fun deleteUncheckedOf(recipeName: String)
+
+    /** Thay các mục chưa mua của [recipeName] trong một giao dịch, để không bao giờ mất nửa chừng. */
+    @Transaction
+    suspend fun replaceUncheckedOf(recipeName: String, entities: List<ShoppingItemEntity>) {
+        deleteUncheckedOf(recipeName)
+        insertAll(entities)
+    }
 }

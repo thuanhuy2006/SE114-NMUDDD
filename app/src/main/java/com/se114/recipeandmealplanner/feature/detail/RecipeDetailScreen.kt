@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.outlined.AddShoppingCart
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material3.AssistChip
@@ -46,7 +47,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,6 +72,8 @@ import com.se114.recipeandmealplanner.core.ui.components.EmptyState
 import com.se114.recipeandmealplanner.core.ui.components.ErrorRetryState
 import com.se114.recipeandmealplanner.core.ui.components.LoadingState
 import com.se114.recipeandmealplanner.core.ui.state.UiState
+import com.se114.recipeandmealplanner.feature.plan.AddToPlanSheet
+import java.time.LocalDate
 
 /**
  * Màn hình Chi tiết công thức (Dương Nguyễn Phú Quý):
@@ -87,6 +93,19 @@ fun RecipeDetailScreen(
     val translation by viewModel.translation.collectAsStateWithLifecycle()
     val showOriginal by viewModel.showOriginal.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    var showPlanSheet by rememberSaveable { mutableStateOf(false) }
+
+    if (showPlanSheet) {
+        AddToPlanSheet(
+            today = LocalDate.now(),
+            onConfirm = { date, slot ->
+                showPlanSheet = false
+                viewModel.addToPlan(date, slot)
+            },
+            onDismiss = { showPlanSheet = false }
+        )
+    }
 
     LaunchedEffect(message) {
         val text = message ?: return@LaunchedEffect
@@ -118,6 +137,16 @@ fun RecipeDetailScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = { showPlanSheet = true },
+                        enabled = uiState is UiState.Success,
+                        modifier = Modifier.testTag("detail_plan_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CalendarMonth,
+                            contentDescription = "Thêm vào kế hoạch"
+                        )
+                    }
                     IconButton(
                         onClick = { viewModel.toggleFavorite() },
                         enabled = uiState is UiState.Success,

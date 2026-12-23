@@ -14,6 +14,11 @@ interface ShoppingRepository {
     suspend fun getItemById(id: Long): ShoppingItem?
     suspend fun upsertItem(item: ShoppingItem): Long
     suspend fun addItemsFromRecipe(recipeName: String, ingredients: List<IngredientMeasure>)
+    /**
+     * Thay các mục chưa mua của kế hoạch [planLabel] bằng [items], nên tạo lại danh sách không bị trùng.
+     * Mục đã mua và mục thêm từ nơi khác được giữ nguyên.
+     */
+    suspend fun replacePlanItems(planLabel: String, items: List<ShoppingItem>)
     suspend fun toggleChecked(id: Long, isChecked: Boolean)
     suspend fun deleteItem(id: Long)
     suspend fun deleteCheckedItems()
