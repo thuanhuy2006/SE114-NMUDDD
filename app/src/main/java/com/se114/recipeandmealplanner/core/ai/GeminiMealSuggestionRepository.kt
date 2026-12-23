@@ -11,8 +11,8 @@ import kotlin.coroutines.cancellation.CancellationException
  * Triển khai thật của [MealSuggestionRepository]:
  * 1. Chọn model qua [GeminiModelPool] (mặc định tự lấy các model miễn phí mới nhất từ Google).
  * 2. Gửi mong muốn + món yêu thích + danh sách đi chợ cho Gemini, nhận về danh sách món dạng JSON.
- *    Model bị giới hạn lượt gọi, hết lượt trong ngày, không miễn phí hoặc máy chủ bận thì
- *    tự chuyển sang model kế tiếp; chỉ báo lỗi khi không còn model nào dùng được.
+ *    Model bị giới hạn lượt gọi, hết lượt trong ngày, không miễn phí, máy chủ bận hoặc
+ *    phản hồi quá lâu (tối đa [MAX_TIMEOUTS] lần) thì tự chuyển sang model kế tiếp; chỉ báo lỗi khi không còn model nào dùng được.
  * 3. Với mỗi món, tìm công thức tham khảo trên TheMealDB theo tên tiếng Anh (chạy song song).
  *    Nếu không tìm thấy hoặc lỗi mạng thì món vẫn được hiển thị, chỉ không có nút xem công thức.
  *
@@ -49,6 +49,7 @@ class GeminiMealSuggestionRepository(
         val prompt = SuggestionPrompt.buildRequest(request)
         val tried = mutableSetOf<String>()
         var lastError: SuggestionException? = null
+        var timeouts = 0
 
         repeat(MAX_MODEL_ATTEMPTS) {
             val pool = try {
@@ -90,6 +91,7 @@ class GeminiMealSuggestionRepository(
                 error.type == SuggestionErrorType.DAILY_QUOTA ->
                     modelPool.markDailyQuota(model, error.retryAfterSeconds)
                 error.type == SuggestionErrorType.SERVER -> Unit
+                error.type == SuggestionErrorType.TIMEOUT && ++timeouts < MAX_TIMEOUTS -> Unit
                 else -> return Result.failure(error)
             }
             lastError = error
@@ -143,6 +145,9 @@ class GeminiMealSuggestionRepository(
     private companion object {
         /** Đủ để bỏ qua vài model không miễn phí mà vẫn không bắt người dùng chờ quá lâu. */
         const val MAX_MODEL_ATTEMPTS = 6
+
+        /** Mỗi lần quá giờ mất khoảng 45 giây, nên chỉ thử thêm một model rồi báo lỗi. */
+        const val MAX_TIMEOUTS = 2
     }
 }
 
