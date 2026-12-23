@@ -59,6 +59,16 @@ internal object SuggestionPrompt {
         appendLine()
         appendLine("Mong muốn của người dùng: ${preference.ifEmpty { "(không có, hãy tự chọn món phù hợp)" }}")
 
+        val homeCountry = request.homeCountry.trim().take(MAX_ITEM_LENGTH)
+        if (homeCountry.isNotEmpty()) {
+            appendLine()
+            appendLine("Quốc gia của người dùng: $homeCountry")
+            appendLine(
+                "Ưu tiên món bản địa của quốc gia này vì nguyên liệu và cách nấu quen thuộc, " +
+                    "trừ khi mong muốn ở trên nhắc tới món của nước khác."
+            )
+        }
+
         val favorites = request.favoriteDishes.cleanItems()
         if (favorites.isNotEmpty()) {
             appendLine()

@@ -37,7 +37,8 @@ fun Map<String, String?>.toRecipe(fallbackCategory: String = ""): Recipe? {
         idMeal = id,
         name = name,
         category = clean("strCategory") ?: fallbackCategory,
-        area = clean("strArea").orEmpty(),
+        // Tên nước ("Vietnam") có tên tiếng Việt tương ứng; tính từ ("Vietnamese") thì không.
+        area = (clean("strCountry") ?: clean("strArea")).orEmpty(),
         thumbnailUrl = clean("strMealThumb").orEmpty(),
         instructions = clean("strInstructions")
             ?.replace("\r\n", "\n")

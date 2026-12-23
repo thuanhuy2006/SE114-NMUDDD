@@ -1,7 +1,9 @@
 package com.se114.recipeandmealplanner.feature.explore
 
 import com.se114.recipeandmealplanner.MainDispatcherRule
+import com.se114.recipeandmealplanner.core.data.InMemoryCountryPreferences
 import com.se114.recipeandmealplanner.core.data.fake.FakeRecipeRepository
+import com.se114.recipeandmealplanner.core.domain.CountryCatalog
 import com.se114.recipeandmealplanner.core.model.Recipe
 import com.se114.recipeandmealplanner.core.ui.state.UiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -112,5 +114,80 @@ class ExploreViewModelTest {
         viewModel.retry()
         advanceUntilIdle()
         assertEquals(4, viewModel.successData().size)
+    }
+
+    private val vietnam = CountryCatalog.fromApiName("Vietnam")
+    private val japan = CountryCatalog.fromApiName("Japan")
+
+    @Test
+    fun startsWithDishesOfHomeCountry() = runTest {
+        val viewModel = ExploreViewModel(FakeRecipeRepository(), InMemoryCountryPreferences(home = vietnam))
+        advanceUntilIdle()
+
+        assertEquals(vietnam, viewModel.selectedCountry.value)
+        assertEquals(listOf("Vietnamese"), viewModel.successData().map { it.area })
+        assertEquals(vietnam, viewModel.countries.value.first())
+    }
+
+    @Test
+    fun choosingAnotherCountry_loadsItsDishes_andIsRemembered() = runTest {
+        val preferences = InMemoryCountryPreferences(home = vietnam)
+        val viewModel = ExploreViewModel(FakeRecipeRepository(), preferences)
+        advanceUntilIdle()
+
+        viewModel.onCountrySelected(japan)
+        advanceUntilIdle()
+        assertEquals(listOf("Japanese"), viewModel.successData().map { it.area })
+
+        val reopened = ExploreViewModel(FakeRecipeRepository(), preferences)
+        advanceUntilIdle()
+        assertEquals(japan.apiName, reopened.selectedCountry.value?.apiName)
+        assertEquals(listOf("Japanese"), reopened.successData().map { it.area })
+    }
+
+    @Test
+    fun choosingAllCountries_isRemembered_insteadOfGoingBackHome() = runTest {
+        val preferences = InMemoryCountryPreferences(home = vietnam)
+        val viewModel = ExploreViewModel(FakeRecipeRepository(), preferences)
+        viewModel.onCountrySelected(null)
+        advanceUntilIdle()
+        assertEquals(4, viewModel.successData().size)
+
+        val reopened = ExploreViewModel(FakeRecipeRepository(), preferences)
+        advanceUntilIdle()
+        assertEquals(null, reopened.selectedCountry.value)
+    }
+
+    @Test
+    fun category_filtersInsideSelectedCountry_andClearFiltersKeepsCountry() = runTest {
+        val viewModel = ExploreViewModel(FakeRecipeRepository(), InMemoryCountryPreferences(home = vietnam))
+        viewModel.onCategorySelected("Vegetarian")
+        advanceUntilIdle()
+        assertEquals(1, viewModel.successData().size)
+
+        viewModel.onCategorySelected("Seafood")
+        advanceUntilIdle()
+        assertTrue((viewModel.uiState.value as UiState.Empty).message.contains("Việt Nam"))
+
+        viewModel.clearFilters()
+        advanceUntilIdle()
+        assertEquals(vietnam, viewModel.selectedCountry.value)
+        assertEquals(1, viewModel.successData().size)
+    }
+
+    @Test
+    fun search_looksInEveryCountry() = runTest {
+        val viewModel = ExploreViewModel(FakeRecipeRepository(), InMemoryCountryPreferences(home = vietnam))
+        viewModel.onSearchQueryChange("Teriyaki")
+        advanceUntilIdle()
+        assertEquals(listOf("52772"), viewModel.successData().map { it.idMeal })
+    }
+
+    @Test
+    fun countryWithoutDishes_showsEmptyWithItsName() = runTest {
+        val viewModel = ExploreViewModel(FakeRecipeRepository())
+        viewModel.onCountrySelected(CountryCatalog.fromApiName("France"))
+        advanceUntilIdle()
+        assertTrue((viewModel.uiState.value as UiState.Empty).message.contains("Pháp"))
     }
 }

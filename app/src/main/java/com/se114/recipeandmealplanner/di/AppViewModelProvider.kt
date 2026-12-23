@@ -17,7 +17,10 @@ object AppViewModelProvider {
 
     fun exploreFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
         initializer {
-            ExploreViewModel(recipeRepository = container.recipeRepository)
+            ExploreViewModel(
+                recipeRepository = container.recipeRepository,
+                countryPreferences = container.countryPreferences
+            )
         }
     }
 
@@ -38,7 +41,8 @@ object AppViewModelProvider {
             SuggestViewModel(
                 suggestionRepository = container.mealSuggestionRepository,
                 recipeRepository = container.recipeRepository,
-                shoppingRepository = container.shoppingRepository
+                shoppingRepository = container.shoppingRepository,
+                homeCountry = container.countryPreferences.home?.displayName.orEmpty()
             )
         }
     }
@@ -51,7 +55,8 @@ object AppViewModelProvider {
             RecipeDetailViewModel(
                 mealId = mealId,
                 recipeRepository = container.recipeRepository,
-                shoppingRepository = container.shoppingRepository
+                shoppingRepository = container.shoppingRepository,
+                translationRepository = container.recipeTranslationRepository
             )
         }
     }

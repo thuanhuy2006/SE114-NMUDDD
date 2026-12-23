@@ -13,10 +13,15 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.se114.recipeandmealplanner.core.ai.MealSuggestionRepository
 import com.se114.recipeandmealplanner.core.ai.fake.FakeMealSuggestionRepository
+import com.se114.recipeandmealplanner.core.data.CountryPreferences
+import com.se114.recipeandmealplanner.core.data.InMemoryCountryPreferences
 import com.se114.recipeandmealplanner.core.data.RecipeRepository
 import com.se114.recipeandmealplanner.core.data.ShoppingRepository
 import com.se114.recipeandmealplanner.core.data.fake.FakeRecipeRepository
 import com.se114.recipeandmealplanner.core.data.fake.FakeShoppingRepository
+import com.se114.recipeandmealplanner.core.model.Recipe
+import com.se114.recipeandmealplanner.core.translation.RecipeTranslation
+import com.se114.recipeandmealplanner.core.translation.RecipeTranslationRepository
 import com.se114.recipeandmealplanner.core.ui.theme.RecipePlannerTheme
 import com.se114.recipeandmealplanner.di.AppContainer
 import org.junit.Assert.assertTrue
@@ -44,6 +49,12 @@ class AppNavGraphTest {
             override val shoppingRepository: ShoppingRepository = FakeShoppingRepository()
             override val mealSuggestionRepository: MealSuggestionRepository =
                 FakeMealSuggestionRepository()
+            override val countryPreferences: CountryPreferences = InMemoryCountryPreferences()
+            override val recipeTranslationRepository = object : RecipeTranslationRepository {
+                override suspend fun prepare() = Unit
+                override suspend fun translate(recipe: Recipe) =
+                    Result.success(RecipeTranslation(nameMeaning = "", recipe = recipe))
+            }
         }
 
         composeRule.setContent {

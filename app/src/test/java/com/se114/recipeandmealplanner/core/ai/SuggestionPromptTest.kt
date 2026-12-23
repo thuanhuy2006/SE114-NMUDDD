@@ -101,6 +101,20 @@ class SuggestionPromptTest {
     }
 
     @Test
+    fun userPrompt_withHomeCountry_asksForLocalDishes() {
+        val prompt = SuggestionPrompt.buildUserPrompt(
+            SuggestionRequest(preference = "món nước", homeCountry = "Việt Nam")
+        )
+        assertTrue(prompt.contains("Quốc gia của người dùng: Việt Nam"))
+        assertTrue(prompt.contains("Ưu tiên món bản địa"))
+    }
+
+    @Test
+    fun userPrompt_withoutHomeCountry_doesNotMentionLocalDishes() {
+        assertFalse(SuggestionPrompt.buildUserPrompt(SuggestionRequest("bún")).contains("bản địa"))
+    }
+
+    @Test
     fun request_serializesJsonModeAndSystemInstruction() {
         val body = Gson().toJson(SuggestionPrompt.buildRequest(SuggestionRequest(preference = "bún")))
 

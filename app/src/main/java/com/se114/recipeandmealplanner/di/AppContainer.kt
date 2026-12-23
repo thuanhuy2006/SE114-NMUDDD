@@ -6,12 +6,17 @@ import com.se114.recipeandmealplanner.core.ai.GeminiApi
 import com.se114.recipeandmealplanner.core.ai.GeminiMealSuggestionRepository
 import com.se114.recipeandmealplanner.core.ai.MealSuggestionRepository
 import com.se114.recipeandmealplanner.core.ai.SharedPreferencesModelStateStore
+import com.se114.recipeandmealplanner.core.data.CountryPreferences
 import com.se114.recipeandmealplanner.core.data.RecipeRepository
 import com.se114.recipeandmealplanner.core.data.ShoppingRepository
+import com.se114.recipeandmealplanner.core.data.real.DeviceCountryPreferences
 import com.se114.recipeandmealplanner.core.data.real.RealRecipeRepository
 import com.se114.recipeandmealplanner.core.data.real.RealShoppingRepository
 import com.se114.recipeandmealplanner.core.database.RecipePlannerDatabase
 import com.se114.recipeandmealplanner.core.network.NetworkModule
+import com.se114.recipeandmealplanner.core.translation.CachedRecipeTranslationRepository
+import com.se114.recipeandmealplanner.core.translation.MlKitTextTranslator
+import com.se114.recipeandmealplanner.core.translation.RecipeTranslationRepository
 
 /**
  * Hợp đồng Manual DI dùng chung cho toàn ứng dụng và bộ kiểm thử UI.
@@ -20,6 +25,8 @@ interface AppContainer {
     val recipeRepository: RecipeRepository
     val shoppingRepository: ShoppingRepository
     val mealSuggestionRepository: MealSuggestionRepository
+    val countryPreferences: CountryPreferences
+    val recipeTranslationRepository: RecipeTranslationRepository
 }
 
 /**
@@ -46,6 +53,18 @@ class DefaultAppContainer(
 
     override val shoppingRepository: ShoppingRepository by lazy {
         RealShoppingRepository(dao = database.shoppingItemDao())
+    }
+
+    /** Dịch công thức ngay trên máy bằng ML Kit, tách khỏi hạn mức Gemini của phần Gợi ý AI. */
+    override val recipeTranslationRepository: RecipeTranslationRepository by lazy {
+        CachedRecipeTranslationRepository(
+            translator = MlKitTextTranslator(context),
+            dao = database.recipeTranslationDao()
+        )
+    }
+
+    override val countryPreferences: CountryPreferences by lazy {
+        DeviceCountryPreferences(context)
     }
 
     /**

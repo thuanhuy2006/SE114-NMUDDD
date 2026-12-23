@@ -60,6 +60,48 @@ class RealRecipeRepositoryTest {
     }
 
     @Test
+    fun getCountries_readsCountryNames_withVietnameseDisplayName() = runTest {
+        api.countries = MealsResponse(
+            listOf(
+                mapOf("strArea" to "French", "strCountry" to "France"),
+                mapOf("strArea" to "Vietnamese", "strCountry" to "Vietnam"),
+                mapOf("strArea" to "Broken", "strCountry" to null)
+            )
+        )
+        assertEquals(
+            listOf("France" to "Pháp", "Vietnam" to "Việt Nam"),
+            repository.getCountries().getOrThrow().map { it.apiName to it.displayName }
+        )
+    }
+
+    @Test
+    fun filterByCountry_putsFeaturedDishesFirst() = runTest {
+        api.byCountry["Vietnam"] = MealsResponse(
+            listOf(meal("53251", "Turkish lahmacun"), meal("53238", "Beef pho"))
+        )
+        assertEquals(
+            listOf("53238", "53251"),
+            repository.filterByCountry("Vietnam").getOrThrow().map { it.idMeal }
+        )
+    }
+
+    @Test
+    fun search_byVietnameseName_findsVietnameseDishes_withoutDuplicates() = runTest {
+        val pho = meal("53238", "Beef pho")
+        api.byCountry["Vietnam"] = MealsResponse(listOf(pho, meal("53233", "Salt & pepper squid")))
+        assertEquals(listOf("53238"), repository.searchRecipes("phở bò").getOrThrow().map { it.idMeal })
+
+        api.searchByName["pho"] = MealsResponse(listOf(pho, meal("9", "Alphorn")))
+        assertEquals(listOf("53238", "9"), repository.searchRecipes("pho").getOrThrow().map { it.idMeal })
+    }
+
+    @Test
+    fun search_unrelatedToVietnameseNames_doesNotLoadVietnameseDishes() = runTest {
+        repository.searchRecipes("Teriyaki")
+        assertTrue(api.calls.none { it.startsWith("country:") })
+    }
+
+    @Test
     fun getCategories_readsStrCategoryNames() = runTest {
         api.categories = MealsResponse(
             listOf(mapOf("strCategory" to "Beef"), mapOf("strCategory" to "Dessert"))

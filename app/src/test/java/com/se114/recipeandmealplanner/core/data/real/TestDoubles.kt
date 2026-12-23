@@ -18,7 +18,9 @@ class FakeTheMealDbApi : TheMealDbApi {
     val byIngredient = mutableMapOf<String, MealsResponse>()
     val byCategory = mutableMapOf<String, MealsResponse>()
     val lookups = mutableMapOf<String, MealsResponse>()
+    val byCountry = mutableMapOf<String, MealsResponse>()
     var categories = MealsResponse()
+    var countries = MealsResponse()
     val calls = mutableListOf<String>()
 
     private fun check() {
@@ -43,6 +45,16 @@ class FakeTheMealDbApi : TheMealDbApi {
     override suspend fun listCategories(): MealsResponse {
         calls += "categories"; check()
         return categories
+    }
+
+    override suspend fun filterByCountry(country: String): MealsResponse {
+        calls += "country:$country"; check()
+        return byCountry[country] ?: MealsResponse(null)
+    }
+
+    override suspend fun listCountries(): MealsResponse {
+        calls += "countries"; check()
+        return countries
     }
 
     override suspend fun lookupMeal(idMeal: String): MealsResponse {

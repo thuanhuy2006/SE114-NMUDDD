@@ -4,6 +4,10 @@ import com.se114.recipeandmealplanner.core.data.RecipeRepository
 import com.se114.recipeandmealplanner.core.database.dao.FavoriteRecipeDao
 import com.se114.recipeandmealplanner.core.database.entity.toFavoriteEntity
 import com.se114.recipeandmealplanner.core.database.entity.toRecipe
+import com.se114.recipeandmealplanner.core.domain.CountryCatalog
+import com.se114.recipeandmealplanner.core.domain.FeaturedMeals
+import com.se114.recipeandmealplanner.core.domain.VietnameseDishNames
+import com.se114.recipeandmealplanner.core.model.Country
 import com.se114.recipeandmealplanner.core.model.Recipe
 import com.se114.recipeandmealplanner.core.network.TheMealDbApi
 import com.se114.recipeandmealplanner.core.network.dto.toRecipe
@@ -31,9 +35,19 @@ class RealRecipeRepository(
 
     /**
      * Tìm theo tên món trước; nếu không có kết quả thì thử tìm theo nguyên liệu,
-     * để người dùng gõ "chicken" hay "Teriyaki" đều ra món.
+     * để người dùng gõ "chicken" hay "Teriyaki" đều ra món. Món Việt Nam khớp tên tiếng Việt
+     * ("phở bò") đứng trước, vì TheMealDB chỉ biết tên tiếng Anh.
      */
     override suspend fun searchRecipes(query: String): Result<List<Recipe>> {
+        val ids = VietnameseDishNames.search(query)
+        val found = searchTheMealDb(query)
+        if (ids.isEmpty()) return found
+        val local = filterByCountry(VietnameseDishNames.COUNTRY).getOrNull().orEmpty()
+            .filter { it.idMeal in ids }
+        return found.map { recipes -> (local + recipes).distinctBy { it.idMeal } }
+    }
+
+    private suspend fun searchTheMealDb(query: String): Result<List<Recipe>> {
         val trimmed = query.trim()
         val byName = safeApiCall { api.searchMeals(trimmed).toRecipes() }
         if (trimmed.isEmpty() || byName.getOrNull()?.isNotEmpty() == true) return byName
@@ -64,6 +78,18 @@ class RealRecipeRepository(
             .mapNotNull { it["strCategory"]?.trim()?.takeIf(String::isNotEmpty) }
             .distinct()
     }
+
+    override suspend fun getCountries(): Result<List<Country>> = safeApiCall {
+        api.listCountries().meals.orEmpty()
+            .mapNotNull { it["strCountry"]?.trim()?.takeIf(String::isNotEmpty) }
+            .distinct()
+            .map(CountryCatalog::fromApiName)
+    }
+
+    override suspend fun filterByCountry(countryApiName: String): Result<List<Recipe>> =
+        safeApiCall {
+            FeaturedMeals.featuredFirst(countryApiName, api.filterByCountry(countryApiName).toRecipes())
+        }
 
     /**
      * Lấy chi tiết từ API; nếu mất mạng nhưng món đã được lưu Yêu thích thì trả về bản offline.

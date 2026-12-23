@@ -8,11 +8,13 @@ import com.se114.recipeandmealplanner.core.model.Recipe
  * @param preference mong muốn tự do, ví dụ "món nhẹ, nhiều rau, nấu dưới 30 phút".
  * @param favoriteDishes tên các món đã lưu Yêu thích (để AI hiểu khẩu vị).
  * @param shoppingItems tên các mục trong Danh sách đi chợ (nguyên liệu sẵn có hoặc sắp mua).
+ * @param homeCountry tên quốc gia của người dùng, để AI ưu tiên món bản địa; rỗng nếu không rõ.
  */
 data class SuggestionRequest(
     val preference: String = "",
     val favoriteDishes: List<String> = emptyList(),
     val shoppingItems: List<String> = emptyList(),
+    val homeCountry: String = "",
     val maxSuggestions: Int = DEFAULT_MAX_SUGGESTIONS
 ) {
     val hasInput: Boolean

@@ -39,6 +39,19 @@ class SuggestViewModelTest {
     ) = SuggestViewModel(suggestions, recipes, shopping)
 
     @Test
+    fun request_carriesHomeCountry() = runTest {
+        val suggestions = FakeMealSuggestionRepository()
+        val vm = SuggestViewModel(
+            suggestions, FakeRecipeRepository(), FakeShoppingRepository(), homeCountry = "Việt Nam"
+        )
+        vm.onPreferenceChange("món nước")
+        vm.suggest()
+        advanceUntilIdle()
+
+        assertEquals("Việt Nam", suggestions.requests.single().homeCountry)
+    }
+
+    @Test
     fun startsIdle_thenShowsSuggestions() = runTest {
         val suggestions = FakeMealSuggestionRepository()
         val vm = viewModel(suggestions = suggestions)

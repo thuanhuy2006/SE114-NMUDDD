@@ -60,6 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.se114.recipeandmealplanner.core.ai.MealSuggestion
 import com.se114.recipeandmealplanner.core.ai.SuggestionErrorType
+import com.se114.recipeandmealplanner.core.domain.displayName
 import com.se114.recipeandmealplanner.core.ui.components.EmptyState
 import com.se114.recipeandmealplanner.core.ui.state.UiState
 
@@ -439,7 +440,7 @@ private fun SuggestionCard(
                     ) {
                         AsyncImage(
                             model = recipe.thumbnailUrl.ifBlank { null },
-                            contentDescription = "Ảnh món ${recipe.name}",
+                            contentDescription = "Ảnh món ${recipe.displayName}",
                             contentScale = ContentScale.Crop,
                             placeholder = placeholder,
                             error = placeholder,
@@ -488,7 +489,7 @@ private fun SuggestionCard(
             }
             if (recipe != null) {
                 Text(
-                    text = "Công thức tham khảo trên TheMealDB: ${recipe.name}",
+                    text = "Công thức tham khảo trên TheMealDB: ${recipe.displayName}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -28,6 +28,17 @@ interface TheMealDbApi {
     @GET("list.php?c=list")
     suspend fun listCategories(): MealsResponse
 
+    /**
+     * Lọc món theo quốc gia. Phải dùng tên nước (`strCountry`, ví dụ "France"): tên tính từ
+     * như "French" trả về rỗng với nhiều nước.
+     */
+    @GET("filter.php")
+    suspend fun filterByCountry(@Query("a") country: String): MealsResponse
+
+    /** Danh sách quốc gia: mỗi phần tử có `strArea` (tính từ) và `strCountry` (tên nước). */
+    @GET("list.php?a=list")
+    suspend fun listCountries(): MealsResponse
+
     /** Tra cứu đầy đủ một món theo idMeal. */
     @GET("lookup.php")
     suspend fun lookupMeal(@Query("i") idMeal: String): MealsResponse
